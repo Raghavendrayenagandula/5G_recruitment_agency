@@ -1,0 +1,561 @@
+const adminState = {
+  token: localStorage.getItem('admin_token') || '',
+  user: null,
+  jobs: [],
+  activeTab: 'overview'
+};
+
+function esc(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(window.__admToast);
+  window.__admToast = setTimeout(() => el.classList.remove('show'), 3600);
+}
+
+async function adminApi(url, options = {}) {
+  const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+  if (adminState.token) {
+    headers.Authorization = `Bearer ${adminState.token}`;
+  }
+  const res = await fetch(url, { ...options, headers });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.error || 'Admin request failed');
+  }
+  return data;
+}
+
+function fillDemoAdmin() {
+  document.getElementById('adminEmailInput').value = 'admin@5grecruitment.com';
+  document.getElementById('adminPassInput').value = 'Admin@5G2026';
+}
+
+async function handleAdminLogin(e) {
+  e.preventDefault();
+  try {
+    const data = await adminApi('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({
+        email: document.getElementById('adminEmailInput').value,
+        password: document.getElementById('adminPassInput').value
+      })
+    });
+    if (data.user.role !== 'admin') {
+      showToast('Access denied: administrator account required.');
+      return;
+    }
+    adminState.token = data.token;
+    localStorage.setItem('admin_token', data.token);
+    await verifyAndBootAdmin();
+    showToast('Welcome to the Admin Portal!');
+  } catch (err) {
+    showToast(err.message);
+  }
+}
+
+async function verifyAndBootAdmin() {
+  if (!adminState.token) {
+    document.getElementById('adminLoginScreen').classList.remove('hidden');
+    document.getElementById('adminApp').classList.add('hidden');
+    return;
+  }
+  try {
+    const me = await adminApi('/api/auth/me');
+    if (me.user.role !== 'admin') throw new Error('Not admin');
+    adminState.user = me.user;
+    document.getElementById('adminLoginScreen').classList.add('hidden');
+    document.getElementById('adminApp').classList.remove('hidden');
+    document.getElementById('adminIdentity').textContent = `Signed in as ${me.user.name} (${me.user.email})`;
+
+    const now = new Date();
+    const monthStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    document.getElementById('reportMonthInput').value = monthStr;
+
+    await refreshAllAdminData();
+  } catch {
+    adminState.token = '';
+    localStorage.removeItem('admin_token');
+    document.getElementById('adminLoginScreen').classList.remove('hidden');
+    document.getElementById('adminApp').classList.add('hidden');
+  }
+}
+
+function logoutAdmin() {
+  adminState.token = '';
+  adminState.user = null;
+  localStorage.removeItem('admin_token');
+  verifyAndBootAdmin();
+}
+
+const TAB_TITLES = {
+  overview: 'Overview & Analytics',
+  reach: 'Who Reached My Website',
+  jobs: 'Add & Edit Jobs',
+  applications: 'Candidate Applications Pipeline',
+  reports: 'Monthly Reports to Admin',
+  community: 'Feedback & Success Stories'
+};
+
+function switchTab(tab) {
+  adminState.activeTab = tab;
+  document.getElementById('pageTitle').textContent = TAB_TITLES[tab] || 'Admin Portal';
+  document.querySelectorAll('.side-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  document.querySelectorAll('.tab-view').forEach(v => v.classList.toggle('hidden', v.id !== `tab-${tab}`));
+}
+
+async function refreshAllAdminData() {
+  await Promise.all([
+    loadOverview(),
+    loadReachData(),
+    loadAdminJobs(),
+    loadAdminApplications(),
+    loadMonthlyReports(),
+    loadAdminFeedback()
+  ]);
+}
+
+async function loadOverview() {
+  const data = await adminApi('/api/admin/overview');
+  const m = data.summary.metrics;
+  document.getElementById('kpiVisits').textContent = m.totalVisits;
+  document.getElementById('kpiUnique').textContent = m.uniqueVisitors;
+  document.getElementById('kpiContacts').textContent = `${m.totalContacts} (${data.allTime.newContactsCount} new)`;
+  document.getElementById('kpiApps').textContent = m.totalApplications;
+  document.getElementById('kpiCandidates').textContent = data.allTime.totalCandidates;
+  document.getElementById('kpiActiveJobs').textContent = m.activeJobs;
+
+  const sections = data.summary.topSections || [];
+  const maxHits = Math.max(1, ...sections.map(s => s.hits));
+  document.getElementById('overviewSectionBars').innerHTML = sections.length
+    ? sections.map(s => `
+      <div class="bar-row">
+        <span><strong>${esc(s.section)}</strong></span>
+        <div class="bar-track"><div class="bar-fill" style="width:${Math.round((s.hits / maxHits) * 100)}%"></div></div>
+        <span>${s.hits}</span>
+      </div>
+    `).join('')
+    : '<p style="color:#64748b;">No traffic recorded yet.</p>';
+
+  const topJobs = data.summary.topJobs || [];
+  document.getElementById('overviewTopJobs').innerHTML = topJobs.length
+    ? topJobs.map(j => `
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #e2e8f0;">
+        <div>
+          <strong>${esc(j.title)}</strong>
+          <div style="font-size:0.78rem;color:#64748b;">${esc(j.company)}</div>
+        </div>
+        <span class="badge">${j.applicants} applicants</span>
+      </div>
+    `).join('')
+    : '<p style="color:#64748b;">No job data yet.</p>';
+}
+
+async function loadReachData() {
+  const [reach, contactsData] = await Promise.all([
+    adminApi('/api/admin/visitors'),
+    adminApi('/api/admin/contacts')
+  ]);
+
+  document.getElementById('visitorTotalBadge').textContent = `${reach.visitors.length} recent logs`;
+  document.getElementById('visitorsTableBody').innerHTML = reach.visitors.map(v => `
+    <tr>
+      <td>
+        <strong>${esc(v.user_name || 'Guest Visitor')}</strong>
+        <div style="font-size:0.76rem;color:#64748b;">${esc(v.user_email || v.visitor_id)}</div>
+      </td>
+      <td><span class="badge">${esc(v.section)}</span></td>
+      <td>${esc(v.referrer || 'Direct')}</td>
+      <td>${esc(v.device_type)} • ${esc(v.browser)}</td>
+      <td><code>${esc(v.ip_address || '-')}</code></td>
+      <td style="font-size:0.78rem;color:#64748b;">${esc(v.created_at)}</td>
+    </tr>
+  `).join('');
+
+  document.getElementById('contactsTableBody').innerHTML = contactsData.contacts.map(c => `
+    <tr>
+      <td>
+        <strong>${esc(c.name)}</strong>
+        <div style="font-size:0.78rem;color:#64748b;">${esc(c.email)} ${c.phone ? '• ' + esc(c.phone) : ''}</div>
+      </td>
+      <td>
+        <div>${esc(c.company || '-')}</div>
+        <span class="badge badge-slate">${esc(c.inquiry_type)}</span>
+      </td>
+      <td>
+        <strong>${esc(c.subject)}</strong>
+        <div style="font-size:0.82rem;color:#475569;margin-top:2px;">${esc(c.message)}</div>
+      </td>
+      <td>
+        <select class="form-control" style="padding:5px 8px;font-size:0.8rem;" onchange="updateContactStatus(${c.id}, this.value)">
+          <option value="New" ${c.status === 'New' ? 'selected' : ''}>New</option>
+          <option value="Reviewed" ${c.status === 'Reviewed' ? 'selected' : ''}>Reviewed</option>
+          <option value="Replied" ${c.status === 'Replied' ? 'selected' : ''}>Replied</option>
+        </select>
+      </td>
+    </tr>
+  `).join('');
+
+  document.getElementById('candidatesTableBody').innerHTML = reach.registeredCandidates.map(u => `
+    <tr>
+      <td>
+        <strong>${esc(u.name)}</strong>
+        <div style="font-size:0.78rem;color:#64748b;">${esc(u.email)}</div>
+      </td>
+      <td>${esc(u.headline || '-')}</td>
+      <td>${esc(u.location || '-')}</td>
+      <td>${u.experience_years} yrs</td>
+      <td style="font-size:0.78rem;color:#64748b;">${esc(u.created_at)}</td>
+    </tr>
+  `).join('');
+}
+
+async function updateContactStatus(id, status) {
+  try {
+    await adminApi(`/api/admin/contacts/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status })
+    });
+    showToast('Inquiry status updated.');
+  } catch (err) {
+    showToast(err.message);
+  }
+}
+
+// --- JOBS CRUD ---
+async function loadAdminJobs() {
+  const data = await adminApi('/api/admin/jobs');
+  adminState.jobs = data.jobs || [];
+  document.getElementById('adminJobsTableBody').innerHTML = adminState.jobs.map(j => `
+    <tr>
+      <td>
+        <strong>${esc(j.title)}</strong>
+        <div style="font-size:0.78rem;color:#64748b;">${esc(j.company)} • ${esc(j.location)}</div>
+      </td>
+      <td>
+        <div>${esc(j.category)}</div>
+        <span class="badge badge-slate">${esc(j.work_mode)}</span>
+      </td>
+      <td>${esc(j.salary_range)}</td>
+      <td><strong>${j.applicant_count}</strong></td>
+      <td>
+        <span class="badge ${j.status === 'Active' ? 'badge-emerald' : j.status === 'Paused' ? 'badge-amber' : 'badge-rose'}">
+          ${esc(j.status)}
+        </span>
+      </td>
+      <td>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn btn-secondary btn-sm" onclick="openJobEditorModal(${j.id})">Edit</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteJob(${j.id})">Delete</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function openJobEditorModal(jobId = null) {
+  const modal = document.getElementById('jobEditorModal');
+  if (!jobId) {
+    document.getElementById('jobModalTitle').textContent = 'Add New Job';
+    document.getElementById('editJobId').value = '';
+    document.getElementById('jTitle').value = '';
+    document.getElementById('jCompany').value = '';
+    document.getElementById('jCategory').value = '5G & Telecom';
+    document.getElementById('jLocation').value = '';
+    document.getElementById('jWorkMode').value = 'Hybrid';
+    document.getElementById('jEmpType').value = 'Full-time';
+    document.getElementById('jSalary').value = '';
+    document.getElementById('jExp').value = '';
+    document.getElementById('jStatus').value = 'Active';
+    document.getElementById('jFeatured').value = '1';
+    document.getElementById('jSkills').value = '';
+    document.getElementById('jDesc').value = '';
+    document.getElementById('jResp').value = '';
+  } else {
+    const job = adminState.jobs.find(j => j.id === jobId);
+    if (!job) return;
+    document.getElementById('jobModalTitle').textContent = `Edit Job #${job.id}`;
+    document.getElementById('editJobId').value = job.id;
+    document.getElementById('jTitle').value = job.title;
+    document.getElementById('jCompany').value = job.company;
+    document.getElementById('jCategory').value = job.category;
+    document.getElementById('jLocation').value = job.location;
+    document.getElementById('jWorkMode').value = job.work_mode;
+    document.getElementById('jEmpType').value = job.employment_type;
+    document.getElementById('jSalary').value = job.salary_range;
+    document.getElementById('jExp').value = job.experience_level;
+    document.getElementById('jStatus').value = job.status;
+    document.getElementById('jFeatured').value = String(job.featured ? 1 : 0);
+    document.getElementById('jSkills').value = job.skills;
+    document.getElementById('jDesc').value = job.description;
+    document.getElementById('jResp').value = job.responsibilities;
+  }
+  modal.classList.add('open');
+}
+
+function closeJobEditorModal() {
+  document.getElementById('jobEditorModal').classList.remove('open');
+}
+
+async function saveJobForm(e) {
+  e.preventDefault();
+  const id = document.getElementById('editJobId').value;
+  const payload = {
+    title: document.getElementById('jTitle').value,
+    company: document.getElementById('jCompany').value,
+    category: document.getElementById('jCategory').value,
+    location: document.getElementById('jLocation').value,
+    work_mode: document.getElementById('jWorkMode').value,
+    employment_type: document.getElementById('jEmpType').value,
+    salary_range: document.getElementById('jSalary').value,
+    experience_level: document.getElementById('jExp').value,
+    status: document.getElementById('jStatus').value,
+    featured: document.getElementById('jFeatured').value === '1',
+    skills: document.getElementById('jSkills').value,
+    description: document.getElementById('jDesc').value,
+    responsibilities: document.getElementById('jResp').value
+  };
+  try {
+    if (id) {
+      await adminApi(`/api/admin/jobs/${id}`, { method: 'PUT', body: JSON.stringify(payload) });
+      showToast('Job updated successfully!');
+    } else {
+      await adminApi('/api/admin/jobs', { method: 'POST', body: JSON.stringify(payload) });
+      showToast('New job published!');
+    }
+    closeJobEditorModal();
+    await loadAdminJobs();
+    await loadOverview();
+  } catch (err) {
+    showToast(err.message);
+  }
+}
+
+async function deleteJob(id) {
+  if (!confirm('Delete this job posting?')) return;
+  try {
+    await adminApi(`/api/admin/jobs/${id}`, { method: 'DELETE' });
+    showToast('Job deleted.');
+    await loadAdminJobs();
+    await loadOverview();
+  } catch (err) {
+    showToast(err.message);
+  }
+}
+
+// --- APPLICATIONS ---
+async function loadAdminApplications() {
+  const data = await adminApi('/api/admin/applications');
+  document.getElementById('adminAppsTableBody').innerHTML = data.applications.map(a => `
+    <tr>
+      <td>
+        <strong>${esc(a.candidate_name)}</strong>
+        <div style="font-size:0.78rem;color:#64748b;">${esc(a.candidate_email)} ${a.phone ? '• ' + esc(a.phone) : ''}</div>
+      </td>
+      <td>
+        <strong>${esc(a.job_title)}</strong>
+        <div style="font-size:0.78rem;color:#64748b;">${esc(a.job_company)}</div>
+      </td>
+      <td>
+        <div style="font-size:0.83rem;">${esc(a.cover_note || a.resume_summary || '-')}</div>
+        ${a.linkedin_url ? `<a href="${esc(a.linkedin_url)}" target="_blank" style="font-size:0.78rem;color:#0891b2;">LinkedIn ↗</a>` : ''}
+      </td>
+      <td>
+        <select class="form-control" style="padding:5px 8px;font-size:0.82rem;" onchange="updateApplicationStatus(${a.id}, this.value)">
+          ${['Applied', 'Shortlisted', 'Interview', 'Hired', 'Rejected'].map(st =>
+            `<option value="${st}" ${a.status === st ? 'selected' : ''}>${st}</option>`
+          ).join('')}
+        </select>
+      </td>
+    </tr>
+  `).join('');
+}
+
+async function updateApplicationStatus(id, status) {
+  try {
+    await adminApi(`/api/admin/applications/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status })
+    });
+    showToast(`Application moved to ${status}`);
+  } catch (err) {
+    showToast(err.message);
+  }
+}
+
+// --- MONTHLY REPORTS ---
+async function loadMonthlyReports() {
+  const month = document.getElementById('reportMonthInput').value || '';
+  const data = await adminApi(`/api/admin/reports?month=${encodeURIComponent(month)}`);
+  const m = data.preview.metrics;
+
+  document.getElementById('liveReportPreviewStats').innerHTML = `
+    <strong>Live Snapshot for ${esc(data.preview.month)}:</strong>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
+      <div>Website Visits: <strong>${m.totalVisits}</strong></div>
+      <div>Unique Visitors: <strong>${m.uniqueVisitors}</strong></div>
+      <div>Job Applications: <strong>${m.totalApplications}</strong></div>
+      <div>Contact Leads: <strong>${m.totalContacts}</strong></div>
+      <div>New Candidates: <strong>${m.newCandidates}</strong></div>
+      <div>Placements (Hired): <strong>${m.hiredCount}</strong></div>
+    </div>
+  `;
+
+  if (data.settings) {
+    document.getElementById('setAdminEmail').value = data.settings.admin_email || '';
+    document.getElementById('setAutoEnabled').value = String(data.settings.auto_send_enabled ? 1 : 0);
+    document.getElementById('setSendDay').value = data.settings.send_day_of_month || 1;
+    document.getElementById('setSmtpHost').value = data.settings.smtp_host || '';
+    document.getElementById('setSmtpPort').value = data.settings.smtp_port || 587;
+    document.getElementById('setSmtpUser').value = data.settings.smtp_user || '';
+    if (!document.getElementById('reportRecipientOverride').value) {
+      document.getElementById('reportRecipientOverride').value = data.settings.admin_email || '';
+    }
+  }
+
+  document.getElementById('reportsHistoryBody').innerHTML = (data.history || []).length
+    ? data.history.map(r => `
+      <tr>
+        <td><strong>${esc(r.report_month)}</strong></td>
+        <td>${esc(r.recipient_email)}</td>
+        <td><span class="badge ${r.delivery_status.includes('Sent') ? 'badge-emerald' : 'badge-amber'}">${esc(r.delivery_status)}</span></td>
+        <td style="font-size:0.8rem;color:#475569;">${esc(r.delivery_note)}</td>
+        <td style="font-size:0.78rem;color:#64748b;">${esc(r.created_at)}</td>
+        <td><a class="btn btn-secondary btn-sm" href="/reports/${esc(r.file_path)}" target="_blank">Open HTML</a></td>
+      </tr>
+    `).join('')
+    : '<tr><td colspan="6" style="color:#64748b;">No monthly reports dispatched yet. Click "Send Monthly Report Now" above.</td></tr>';
+}
+
+async function sendMonthlyReportNow() {
+  try {
+    const month = document.getElementById('reportMonthInput').value;
+    const recipient = document.getElementById('reportRecipientOverride').value;
+    const res = await adminApi('/api/admin/reports/send', {
+      method: 'POST',
+      body: JSON.stringify({ month, recipient_email: recipient })
+    });
+    await loadMonthlyReports();
+    showToast(`Monthly report (${res.report.report_month}): ${res.report.delivery_status}`);
+  } catch (err) {
+    showToast(err.message);
+  }
+}
+
+async function saveReportSettings(e) {
+  e.preventDefault();
+  try {
+    await adminApi('/api/admin/reports/settings', {
+      method: 'PUT',
+      body: JSON.stringify({
+        admin_email: document.getElementById('setAdminEmail').value,
+        auto_send_enabled: document.getElementById('setAutoEnabled').value === '1',
+        send_day_of_month: document.getElementById('setSendDay').value,
+        smtp_host: document.getElementById('setSmtpHost').value,
+        smtp_port: document.getElementById('setSmtpPort').value,
+        smtp_user: document.getElementById('setSmtpUser').value,
+        smtp_pass: document.getElementById('setSmtpPass').value
+      })
+    });
+    document.getElementById('setSmtpPass').value = '';
+    await loadMonthlyReports();
+    showToast('Monthly report settings saved!');
+  } catch (err) {
+    showToast(err.message);
+  }
+}
+
+async function previewMonthlyReportHtml() {
+  try {
+    const month = document.getElementById('reportMonthInput').value || '';
+    const res = await fetch(`/api/admin/reports/preview?month=${encodeURIComponent(month)}`, {
+      headers: { Authorization: `Bearer ${adminState.token}` }
+    });
+    const html = await res.text();
+    const win = window.open('', '_blank');
+    win.document.write(html);
+    win.document.close();
+  } catch (err) {
+    showToast(err.message);
+  }
+}
+
+async function downloadMonthlyCsv() {
+  try {
+    const month = document.getElementById('reportMonthInput').value || '';
+    const res = await fetch(`/api/admin/reports/export-csv?month=${encodeURIComponent(month)}`, {
+      headers: { Authorization: `Bearer ${adminState.token}` }
+    });
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `5g-recruitment-report-${month || 'current'}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  } catch (err) {
+    showToast(err.message);
+  }
+}
+
+// --- FEEDBACK & STORIES ---
+async function loadAdminFeedback() {
+  const data = await adminApi('/api/admin/feedback');
+  document.getElementById('adminFeedbackBody').innerHTML = data.feedback.map(f => `
+    <tr>
+      <td>
+        <strong>${esc(f.name)}</strong>
+        <div style="font-size:0.78rem;color:#64748b;">${esc(f.role_type)} • ${esc(f.service_used)}</div>
+      </td>
+      <td>
+        <div style="color:#f59e0b;">${'★'.repeat(f.rating)}</div>
+        <div style="font-size:0.84rem;">${esc(f.comment)}</div>
+      </td>
+      <td>
+        <button class="btn btn-sm ${f.approved ? 'btn-emerald' : 'btn-secondary'}" onclick="toggleFeedbackApproval(${f.id}, ${f.approved ? 0 : 1})">
+          ${f.approved ? 'Published' : 'Hidden'}
+        </button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+async function toggleFeedbackApproval(id, approved) {
+  await adminApi(`/api/admin/feedback/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ approved: Boolean(approved) })
+  });
+  await loadAdminFeedback();
+  showToast('Feedback visibility updated.');
+}
+
+async function addSuccessStory(e) {
+  e.preventDefault();
+  try {
+    await adminApi('/api/admin/success-stories', {
+      method: 'POST',
+      body: JSON.stringify({
+        candidate_name: document.getElementById('stName').value,
+        role_placed: document.getElementById('stRole').value,
+        company_placed: document.getElementById('stCompany').value,
+        package_hike: document.getElementById('stHike').value,
+        time_to_hire: document.getElementById('stTime').value,
+        quote: document.getElementById('stQuote').value
+      })
+    });
+    e.target.reset();
+    showToast('Success story published to public site!');
+  } catch (err) {
+    showToast(err.message);
+  }
+}
+
+window.addEventListener('DOMContentLoaded', verifyAndBootAdmin);

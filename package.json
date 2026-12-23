@@ -1,0 +1,13 @@
+{
+  "name": "5g-recruitment-agency",
+  "version": "1.0.0",
+  "description": "5G Recruitment Agency - Full-Stack Job Recruitment Consultancy Platform with Candidate Portal, AI Resume Builder, Admin Job Management, Visitor Analytics & Monthly Reports",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "dependencies": {}
+}

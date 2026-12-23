@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>5G Recruitment Agency — Jobs & Recruiting Consultancy</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Navigation -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <div class="brand" onclick="navigateTo('home')">
+        <div class="brand-mark">5G</div>
+        <div>
+          5G Recruitment Agency
+          <small>Jobs &amp; Recruiting Consultancy</small>
+        </div>
+      </div>
+
+      <button class="mobile-toggle" onclick="toggleMobileNav()">Menu</button>
+
+      <nav class="nav-links" id="navLinks">
+        <button class="nav-link active" data-section="home" onclick="navigateTo('home')">Home</button>
+        <button class="nav-link" data-section="jobs" onclick="navigateTo('jobs')">Jobs</button>
+        <button class="nav-link" data-section="ai-resume" onclick="navigateTo('ai-resume')">AI Resume Builder</button>
+        <button class="nav-link" data-section="services" onclick="navigateTo('services')">Services</button>
+        <button class="nav-link" data-section="success-stories" onclick="navigateTo('success-stories')">Success Stories</button>
+        <button class="nav-link" data-section="feedback" onclick="navigateTo('feedback')">Feedback</button>
+        <button class="nav-link" data-section="contact" onclick="navigateTo('contact')">Contact</button>
+      </nav>
+
+      <div class="nav-actions">
+        <button id="candidateAuthBtn" class="btn btn-primary btn-sm" onclick="openCandidateModal()">Candidate Login</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <section id="home" class="hero">
+    <div class="container hero-grid">
+      <div>
+        <div class="hero-pill">5G Recruitment Consultancy</div>
+        <h1>Accelerate Your Career with <span>High-Velocity Talent Consulting</span></h1>
+        <p>
+          5G Recruitment Agency is an organization that helps companies find suitable employees and helps job seekers find employment opportunities.</p>
+        <div class="hero-cta">
+          <button class="btn btn-primary" onclick="navigateTo('jobs')">Browse Open Jobs</button>
+          <button class="btn btn-emerald" onclick="navigateTo('ai-resume')">Launch AI Resume Builder</button>
+          <button class="btn btn-outline-light" onclick="navigateTo('contact')">Partner With Us</button>
+        </div>
+        <div class="hero-stats">
+          <div class="stat-item">
+            <strong id="heroJobCount">6+</strong>
+            <span></span>
+          </div>
+          <div class="stat-item">
+            <strong></strong>
+            <span></span>
+          </div>
+          <div class="stat-item">
+            <strong></strong>
+            <span></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-card">
+        <h3>Find Your Next Role Fast</h3>
+        <form class="quick-search-form" onsubmit="handleHeroSearch(event)">
+          <input type="text" id="heroSearchQuery" class="input-dark" placeholder="Role, skill, or company (e.g. 5G Core, Kubernetes, AI)" />
+          <select id="heroSearchCategory" class="input-dark">
+            <option value="All">All Specializations</option>
+            <option value="IT & Software">IT &amp; Software</option>
+            <option value="AI & Data">AI &amp; Data</option>
+            <option value="Cloud & DevOps">Cloud &amp; DevOps</option>
+            <option value="HR & Talent">HR &amp; Talent</option>
+          </select>
+          <button type="submit" class="btn btn-primary">Search Live Mandates</button>
+        </form>
+        <div class="mini-features">
+          <div class="mini-feature"><span class="dot-cyan"></span> Direct candidate login &amp; real-time application tracking</div>
+          <div class="mini-feature"><span class="dot-cyan"></span> Instant ATS scoring &amp; AI bullet enhancement</div>
+          <div class="mini-feature"><span class="dot-cyan"></span> Dedicated executive search &amp; RPO advisory</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Candidate Dashboard Banner (Visible when logged in as Candidate) -->
+  <section id="candidateDashboardSection" class="section hidden" style="padding-bottom: 0;">
+    <div class="container">
+      <div class="candidate-panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;margin-bottom:18px;">
+          <div>
+            <div style="font-size:0.78rem;text-transform:uppercase;letter-spacing:0.08em;color:#67e8f9;font-weight:700;">Candidate Workspace</div>
+            <h2 id="candDashName" style="font-size:1.5rem;">Welcome back</h2>
+            <p id="candDashHeadline" style="color:#cbd5e1;font-size:0.9rem;"></p>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button class="btn btn-outline-light btn-sm" onclick="openCandidateProfileModal()">Edit Profile</button>
+            <button class="btn btn-outline-light btn-sm" onclick="logoutCandidate()">Sign Out</button>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);border-radius:12px;padding:16px;">
+            <h4 style="margin-bottom:10px;color:#67e8f9;">My Job Applications (<span id="candAppCount">0</span>)</h4>
+            <div id="candApplicationsList" style="display:grid;gap:10px;font-size:0.88rem;"></div>
+          </div>
+          <div style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);border-radius:12px;padding:16px;">
+            <h4 style="margin-bottom:10px;color:#34d399;">Saved Jobs (<span id="candSavedCount">0</span>)</h4>
+            <div id="candSavedList" style="display:grid;gap:10px;font-size:0.88rem;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Jobs Section -->
+  <section id="jobs" class="section">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <div class="section-eyebrow">Live Opportunities</div>
+          <h2 class="section-title">Curated Jobs &amp; Executive Mandates</h2>
+          <p class="section-sub">Explore verified roles across 5G telecom, cloud infrastructure, AI engineering, and embedded systems.</p>
+        </div>
+        <button class="btn btn-secondary" onclick="openCandidateModal()">Candidate Portal</button>
+      </div>
+
+      <div class="filters-bar">
+        <input type="text" id="jobSearchInput" class="form-control" placeholder="Search job title, skills, location, or company..." oninput="loadJobs()" />
+        <select id="jobModeFilter" class="form-control" onchange="loadJobs()">
+          <option value="All">All Work Modes</option>
+          <option value="Hybrid">Hybrid</option>
+          <option value="Remote">Remote</option>
+          <option value="On-site">On-site</option>
+        </select>
+        <button class="btn btn-secondary" onclick="resetJobFilters()">Reset</button>
+      </div>
+
+      <div id="jobsGrid" class="grid-3"></div>
+    </div>
+  </section>
+
+  <!-- AI Resume Builder Section -->
+  <section id="ai-resume" class="section section-alt">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <div class="section-eyebrow">AI Career Suite</div>
+          <h2 class="section-title">AI Resume Builder &amp; ATS Optimizer</h2>
+          <p class="section-sub">Craft an ATS-ready resume tailored to telecom and tech hiring managers. Analyze keywords, upgrade bullet points, and export to PDF.</p>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <select id="resumeTemplateSelect" class="form-control" style="width:auto;" onchange="renderResumePreview()">
+            <option value="modern">Modern Executive</option>
+            <option value="minimal">Minimalist Tech</option>
+          </select>
+          <button class="btn btn-secondary" onclick="window.print()">Print / Save PDF</button>
+          <button class="btn btn-emerald" onclick="saveResumeToProfile()">Save to Profile</button>
+        </div>
+      </div>
+
+      <div class="resume-studio">
+        <!-- Left Editor -->
+        <div class="resume-panel">
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label>Full Name</label>
+              <input id="rsName" class="form-control" value="Ananya Verma" oninput="renderResumePreview()" />
+            </div>
+            <div class="form-group">
+              <label>Target Role</label>
+              <input id="rsRole" class="form-control" value="Lead 5G Core Network Architect" oninput="renderResumePreview()" />
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label>Email</label>
+              <input id="rsEmail" class="form-control" value="ananya.verma@example.com" oninput="renderResumePreview()" />
+            </div>
+            <div class="form-group">
+              <label>Phone &amp; Location</label>
+              <input id="rsLocation" class="form-control" value="+91 98201 11223 • Hyderabad, India" oninput="renderResumePreview()" />
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label>Years of Experience</label>
+              <input id="rsYears" type="number" min="0" max="40" class="form-control" value="6" oninput="renderResumePreview()" />
+            </div>
+            <div class="form-group">
+              <label>Education</label>
+              <input id="rsEducation" class="form-control" value="B.Tech in Electronics & Communication — NIT Warangal" oninput="renderResumePreview()" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Key Skills (comma-separated)</label>
+            <input id="rsSkills" class="form-control" value="5G NR, OpenRAN, Kubernetes, Python, RF Optimization" oninput="renderResumePreview()" />
+          </div>
+
+          <div class="form-group">
+            <label>Professional Summary</label>
+            <textarea id="rsSummary" rows="3" class="form-control" oninput="renderResumePreview()">Cloud-native telecom engineer experienced in 5G RAN optimization, Kubernetes deployments, and core network scaling.</textarea>
+          </div>
+
+          <div class="form-group">
+            <label>Work Experience (Role | Company | Period)</label>
+            <input id="rsExpHeader" class="form-control" value="Senior 5G Network Engineer | TeleCore Solutions | 2022 - Present" oninput="renderResumePreview()" style="margin-bottom:8px;" />
+            <textarea id="rsExpBullets" rows="4" class="form-control" oninput="renderResumePreview()">Led 5G NR cluster rollout across 35 metro sites
+Automated RF KPI anomaly detection scripts using Python
+Collaborated with core network architects on Kubernetes UPF scaling</textarea>
+          </div>
+
+          <div class="form-group">
+            <label>Target Job Description (Optional — for AI Keyword Matching)</label>
+            <textarea id="rsJobDesc" rows="2" class="form-control" placeholder="Paste a job description here to check keyword alignment..."></textarea>
+          </div>
+
+          <button class="btn btn-primary" style="width:100%;" onclick="runAiResumeAnalysis()">Analyze &amp; Enhance with AI</button>
+
+          <div id="aiInsightsBox" class="ai-insights-box hidden">
+            <div class="ats-header">
+              <div>
+                <div style="font-size:0.75rem;text-transform:uppercase;letter-spacing:0.08em;color:#67e8f9;font-weight:700;">AI ATS Readiness Report</div>
+                <div style="font-size:0.86rem;color:#cbd5e1;">Keyword Alignment: <strong id="aiMatchRate">0%</strong></div>
+              </div>
+              <div class="ats-score-badge" id="aiScoreVal">0%</div>
+            </div>
+
+            <div style="margin-bottom:12px;">
+              <div style="font-size:0.8rem;color:#94a3b8;margin-bottom:6px;">Recommended Industry Keywords (Click to add):</div>
+              <div id="aiMissingKeywords" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+            </div>
+
+            <div style="margin-bottom:12px;">
+              <div style="font-size:0.8rem;color:#94a3b8;margin-bottom:4px;">AI Actionable Feedback:</div>
+              <ul id="aiSuggestionsList" style="padding-left:18px;font-size:0.84rem;color:#e2e8f0;"></ul>
+            </div>
+
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-emerald btn-sm" onclick="applyAiEnhancements()">Apply AI Summary &amp; Upgraded Bullets</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Live Resume Preview -->
+        <div>
+          <div id="resumePreviewSheet" class="resume-sheet template-modern">
+            <div class="rs-header">
+              <div class="rs-name" id="prevName">Ananya Verma</div>
+              <div class="rs-role" id="prevRole">Lead 5G Core Network Architect</div>
+              <div class="rs-contact" id="prevContact">ananya.verma@example.com • +91 98201 11223 • Hyderabad, India</div>
+            </div>
+            <div class="rs-section">
+              <h4>Executive Summary</h4>
+              <p id="prevSummary"></p>
+            </div>
+            <div class="rs-section">
+              <h4>Core Competencies</h4>
+              <div class="skill-tags" id="prevSkills"></div>
+            </div>
+            <div class="rs-section">
+              <h4>Professional Experience</h4>
+              <strong id="prevExpHeader" style="font-size:0.92rem;"></strong>
+              <ul id="prevExpBullets"></ul>
+            </div>
+            <div class="rs-section">
+              <h4>Education</h4>
+              <p id="prevEducation"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Services Section -->
+  <section id="services" class="section">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <div class="section-eyebrow">Consultancy Solutions</div>
+          <h2 class="section-title">End-to-End Recruiting Consultancy Services</h2>
+          <p class="section-sub">A guided, step-by-step recruiting consultancy process connecting qualified job seekers with the right employers—from resume shortlisting to your final offer letter.</p>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="service-icon">01</div>
+          <h3>Resume Shortlisting</h3>
+          <p style="color:var(--text-secondary);font-size:0.92rem;margin:10px 0 16px;">AI-assisted ATS screening and recruiter-led profile shortlisting to match your skills directly with verified 5G, telecom, and tech mandates.</p>
+          <button class="btn btn-secondary btn-sm" onclick="navigateTo('ai-resume')">Optimize Resume</button>
+        </div>
+
+        <div class="card">
+          <div class="service-icon">02</div>
+          <h3>Scheduling Interview</h3>
+          <p style="color:var(--text-secondary);font-size:0.92rem;margin:10px 0 16px;">Fast, coordinated technical and HR interview scheduling directly with hiring managers—complete with role prep and timely feedback.</p>
+          <button class="btn btn-secondary btn-sm" onclick="navigateTo('jobs')">Browse Open Jobs</button>
+        </div>
+
+        <div class="card">
+          <div class="service-icon">03</div>
+          <h3>Get Hired</h3>
+          <p style="color:var(--text-secondary);font-size:0.92rem;margin:10px 0 16px;">Dedicated consultancy support across every interview round, mock technical reviews, and direct placement advocacy to help you clear final selection.</p>
+          <button class="btn btn-secondary btn-sm" onclick="openCandidateModal()">Candidate Portal</button>
+        </div>
+
+        <div class="card">
+          <div class="service-icon">04</div>
+          <h3>Get Offer Letter</h3>
+          <p style="color:var(--text-secondary);font-size:0.92rem;margin:10px 0 16px;">Transparent compensation benchmarking, offer negotiation, and smooth onboarding coordination until your official offer letter is signed.</p>
+          <button class="btn btn-secondary btn-sm" onclick="jumpToContact('Find a Job')">Consult With Us</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Success Stories Section -->
+  <section id="success-stories" class="section section-alt">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <div class="section-eyebrow">Proven Outcomes</div>
+          <h2 class="section-title">Candidate &amp; Client Success Stories</h2>
+          <p class="section-sub">Real placements, rapid turnarounds, and career transformations delivered by 5G Recruitment Agency.</p>
+        </div>
+      </div>
+      <div id="storiesGrid" class="grid-3"></div>
+    </div>
+  </section>
+
+  <!-- Feedback Section -->
+  <section id="feedback" class="section">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <div class="section-eyebrow">Community Trust</div>
+          <h2 class="section-title">Candidate &amp; Employer Feedback</h2>
+          <p class="section-sub">Rated <strong id="feedbackAvgBadge">4.8 / 5</strong> across verified placements and consultancy engagements.</p>
+        </div>
+      </div>
+
+      <div class="grid-2" style="align-items:start;">
+        <div id="feedbackList" style="display:grid;gap:16px;"></div>
+
+        <div class="card">
+          <h3 style="margin-bottom:6px;">Share Your Experience</h3>
+          <p style="color:var(--text-secondary);font-size:0.88rem;margin-bottom:16px;">Worked with our recruiters or used the AI Resume Builder? Leave your feedback below.</p>
+          <form onsubmit="submitFeedback(event)">
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label>Your Name *</label>
+                <input id="fbName" class="form-control" required placeholder="Full Name" />
+              </div>
+              <div class="form-group">
+                <label>Email (Optional)</label>
+                <input id="fbEmail" type="email" class="form-control" placeholder="you@example.com" />
+              </div>
+            </div>
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label>I am a</label>
+                <select id="fbRoleType" class="form-control">
+                  <option value="Candidate">Candidate</option>
+                  <option value="Employer">Employer / Hiring Partner</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Service Used</label>
+                <select id="fbService" class="form-control">
+                  <option value="Recruitment Consultancy">Recruitment Consultancy</option>
+                  <option value="AI Resume Builder">AI Resume Builder</option>
+                  <option value="Executive Search">Executive Search</option>
+                  <option value="Career Coaching & Placement">Career Coaching &amp; Placement</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Rating</label>
+              <div class="star-picker" id="starPicker">
+                <button type="button" class="filled" onclick="setFeedbackRating(1)">★</button>
+                <button type="button" class="filled" onclick="setFeedbackRating(2)">★</button>
+                <button type="button" class="filled" onclick="setFeedbackRating(3)">★</button>
+                <button type="button" class="filled" onclick="setFeedbackRating(4)">★</button>
+                <button type="button" class="filled" onclick="setFeedbackRating(5)">★</button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Your Feedback *</label>
+              <textarea id="fbComment" rows="3" class="form-control" required placeholder="Tell us how 5G Recruitment Agency helped you..."></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%;">Submit Feedback</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Contact Section -->
+  <section id="contact" class="section section-alt">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <div class="section-eyebrow">Reach Out</div>
+          <h2 class="section-title">Contact 5G Recruitment Agency</h2>
+          <p class="section-sub">Looking to hire specialized talent or accelerate your job search? Every inquiry goes directly to our Admin &amp; Lead Consultants.</p>
+        </div>
+      </div>
+
+      <div class="grid-2" style="align-items:start;">
+        <div class="card">
+          <h3 style="margin-bottom:14px;">Send an Inquiry</h3>
+          <form onsubmit="submitContact(event)">
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label>Full Name *</label>
+                <input id="ctName" class="form-control" required placeholder="Your Name" />
+              </div>
+              <div class="form-group">
+                <label>Email Address *</label>
+                <input id="ctEmail" type="email" class="form-control" required placeholder="name@company.com" />
+              </div>
+            </div>
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label>Phone Number</label>
+                <input id="ctPhone" class="form-control" placeholder="+91 98XXX XXXXX" />
+              </div>
+              <div class="form-group">
+                <label>Company / Organization</label>
+                <input id="ctCompany" class="form-control" placeholder="Optional" />
+              </div>
+            </div>
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label>Inquiry Type</label>
+                <select id="ctType" class="form-control">
+                  <option value="Find a Job">Find a Job</option>
+                  <option value="Hire Talent (RPO)">Hire Talent (RPO)</option>
+                  <option value="Executive Search">Executive Search</option>
+                  <option value="Contract Staffing">Contract Staffing</option>
+                  <option value="General">General</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Subject *</label>
+                <input id="ctSubject" class="form-control" required placeholder="How can we help?" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Message *</label>
+              <textarea id="ctMessage" rows="4" class="form-control" required placeholder="Share role requirements, timelines, or career goals..."></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%;">Submit Message</button>
+          </form>
+        </div>
+
+        <div style="display:grid;gap:18px;">
+          <div class="card" style="background:linear-gradient(135deg,#0f172a,#172554);color:#f8fafc;border:none;">
+            <h3 style="margin-bottom:10px;color:#67e8f9;">Consultancy Headquarters</h3>
+            <p style="color:#cbd5e1;font-size:0.92rem;margin-bottom:14px;">
+              Outer Ring Road Tech Corridor, Bellandur, Bengaluru 560103, India
+            </p>
+            <div style="display:grid;gap:8px;font-size:0.9rem;color:#e2e8f0;">
+              <div><strong>Email:</strong> admin@5grecruitment.com</div>
+              <div><strong>Phone:</strong> +91 80 4568 5G00 / +91 98765 43210</div>
+              <div><strong>Hours:</strong> Mon – Sat, 9:00 AM – 7:00 PM IST</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <div class="brand" style="color:#fff;margin-bottom:10px;">
+            <div class="brand-mark">5G</div>
+            <div>5G Recruitment Agency</div>
+          </div>
+          <p style="font-size:0.88rem;">Specialized job recruitment consultancy connecting 5G, telecom, cloud, and AI talent with forward-looking enterprises.</p>
+        </div>
+        <div>
+          <h4>Candidates</h4>
+          <button class="footer-link" onclick="navigateTo('jobs')">Browse Jobs</button>
+          <button class="footer-link" onclick="navigateTo('ai-resume')">AI Resume Builder</button>
+          <button class="footer-link" onclick="openCandidateModal()">Candidate Login</button>
+        </div>
+        <div>
+          <h4>Consultancy</h4>
+          <button class="footer-link" onclick="navigateTo('services')">Our Services</button>
+          <button class="footer-link" onclick="navigateTo('success-stories')">Success Stories</button>
+          <button class="footer-link" onclick="navigateTo('feedback')">Client Feedback</button>
+        </div>
+        <div>
+          <h4>Connect</h4>
+          <button class="footer-link" onclick="navigateTo('contact')">Contact Us</button>
+          <button class="footer-link" onclick="navigateTo('jobs')">Open Positions</button>
+        </div>
+      </div>
+      <div style="border-top:1px solid rgba(255,255,255,0.08);padding-top:18px;font-size:0.82rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+        <span>© 2026 5G Recruitment Agency. All rights reserved.</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Candidate Auth Modal -->
+  <div id="candidateAuthModal" class="modal-backdrop">
+    <div class="modal">
+      <button class="modal-close" onclick="closeModal('candidateAuthModal')">✕</button>
+      <h2 style="margin-bottom:6px;">Candidate Portal Access</h2>
+      <p style="color:var(--text-secondary);font-size:0.9rem;margin-bottom:16px;">Sign in to apply with 1-click, track interview status, and save AI resumes.</p>
+
+      <div class="tabs">
+        <button id="tabLoginBtn" class="tab-btn active" onclick="switchAuthTab('login')">Candidate Login</button>
+        <button id="tabRegBtn" class="tab-btn" onclick="switchAuthTab('register')">Create Account</button>
+      </div>
+
+      <form id="candLoginForm" onsubmit="handleCandidateLogin(event)">
+        <div class="form-group">
+          <label>Email</label>
+          <input id="loginEmail" type="email" class="form-control" required placeholder="candidate@5grecruitment.com" />
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input id="loginPassword" type="password" class="form-control" required placeholder="••••••••" />
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button type="submit" class="btn btn-primary" style="flex:1;">Sign In</button>
+          <button type="button" class="btn btn-secondary" onclick="fillDemoCandidate()">Fill Demo Account</button>
+        </div>
+      </form>
+
+      <form id="candRegisterForm" class="hidden" onsubmit="handleCandidateRegister(event)">
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label>Full Name *</label>
+            <input id="regName" class="form-control" required placeholder="Your Name" />
+          </div>
+          <div class="form-group">
+            <label>Email *</label>
+            <input id="regEmail" type="email" class="form-control" required placeholder="you@example.com" />
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label>Password (min 6 chars) *</label>
+            <input id="regPassword" type="password" minlength="6" class="form-control" required />
+          </div>
+          <div class="form-group">
+            <label>Phone</label>
+            <input id="regPhone" class="form-control" placeholder="+91 98XXX XXXXX" />
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label>Headline / Target Role</label>
+            <input id="regHeadline" class="form-control" placeholder="e.g. 5G RF Engineer" />
+          </div>
+          <div class="form-group">
+            <label>Years of Experience</label>
+            <input id="regExp" type="number" min="0" class="form-control" value="3" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Skills</label>
+          <input id="regSkills" class="form-control" placeholder="5G NR, Kubernetes, Python..." />
+        </div>
+        <button type="submit" class="btn btn-emerald" style="width:100%;">Register &amp; Sign In</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Job Detail & Apply Modal -->
+  <div id="jobModal" class="modal-backdrop">
+    <div class="modal">
+      <button class="modal-close" onclick="closeModal('jobModal')">✕</button>
+      <div id="jobModalContent"></div>
+    </div>
+  </div>
+
+  <!-- Candidate Profile Edit Modal -->
+  <div id="profileModal" class="modal-backdrop">
+    <div class="modal">
+      <button class="modal-close" onclick="closeModal('profileModal')">✕</button>
+      <h2 style="margin-bottom:14px;">Update Candidate Profile</h2>
+      <form onsubmit="saveCandidateProfile(event)">
+        <div class="form-group">
+          <label>Full Name</label>
+          <input id="profName" class="form-control" required />
+        </div>
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label>Phone</label>
+            <input id="profPhone" class="form-control" />
+          </div>
+          <div class="form-group">
+            <label>Location</label>
+            <input id="profLocation" class="form-control" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Professional Headline</label>
+          <input id="profHeadline" class="form-control" />
+        </div>
+        <div class="form-group">
+          <label>Key Skills</label>
+          <input id="profSkills" class="form-control" />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Save Profile</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
