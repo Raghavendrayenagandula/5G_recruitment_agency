@@ -2,6 +2,8 @@ const adminState = {
   token: localStorage.getItem('admin_token') || '',
   user: null,
   jobs: [],
+  feedback: [],
+  stories: [],
   activeTab: 'overview'
 };
 
@@ -119,7 +121,8 @@ async function refreshAllAdminData() {
     loadAdminJobs(),
     loadAdminApplications(),
     loadMonthlyReports(),
-    loadAdminFeedback()
+    loadAdminFeedback(),
+    loadAdminStories()
   ]);
 }
 
@@ -509,14 +512,16 @@ async function downloadMonthlyCsv() {
 // --- FEEDBACK & STORIES ---
 async function loadAdminFeedback() {
   const data = await adminApi('/api/admin/feedback');
-  document.getElementById('adminFeedbackBody').innerHTML = data.feedback.map(f => `
+  adminState.feedback = data.feedback || [];
+  document.getElementById('adminFeedbackBody').innerHTML = adminState.feedback.map(f => `
     <tr>
       <td>
         <strong>${esc(f.name)}</strong>
         <div style="font-size:0.78rem;color:#64748b;">${esc(f.role_type)} • ${esc(f.service_used)}</div>
+        ${f.email ? `<div style="font-size:0.75rem;color:#64748b;">${esc(f.email)}</div>` : ''}
       </td>
       <td>
-        <div style="color:#f59e0b;">${'★'.repeat(f.rating)}</div>
+        <div style="color:#f59e0b;">${'★'.repeat(f.rating)}${'☆'.repeat(5 - f.rating)}</div>
         <div style="font-size:0.84rem;">${esc(f.comment)}</div>
       </td>
       <td>
@@ -524,8 +529,99 @@ async function loadAdminFeedback() {
           ${f.approved ? 'Published' : 'Hidden'}
         </button>
       </td>
+      <td>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn btn-secondary btn-sm" onclick="openFeedbackEditorModal(${f.id})">Edit</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteFeedback(${f.id})">Delete</button>
+        </div>
+      </td>
     </tr>
   `).join('');
+}
+
+function openFeedbackEditorModal(feedbackId = null) {
+  const modal = document.getElementById('feedbackEditorModal');
+  if (!feedbackId) {
+    document.getElementById('feedbackModalTitle').textContent = 'Add Feedback';
+    document.getElementById('editFeedbackId').value = '';
+    document.getElementById('fbEditName').value = '';
+    document.getElementById('fbEditEmail').value = '';
+    document.getElementById('fbEditRoleType').value = 'Candidate';
+    document.getElementById('fbEditService').value = 'Recruitment Consultancy';
+    document.getElementById('fbEditRating').value = '5';
+    document.getElementById('fbEditApproved').value = '1';
+    document.getElementById('fbEditComment').value = '';
+  } else {
+    const item = adminState.feedback.find(f => f.id === feedbackId);
+    if (!item) return;
+    document.getElementById('feedbackModalTitle').textContent = `Edit Feedback #${item.id}`;
+    document.getElementById('editFeedbackId').value = item.id;
+    document.getElementById('fbEditName').value = item.name || '';
+    document.getElementById('fbEditEmail').value = item.email || '';
+    document.getElementById('fbEditRoleType').value = item.role_type || 'Candidate';
+    const serviceSel = document.getElementById('fbEditService');
+    if ([...serviceSel.options].some(o => o.value === item.service_used)) {
+      serviceSel.value = item.service_used;
+    } else {
+      const opt = document.createElement('option');
+      opt.value = item.service_used;
+      opt.textContent = item.service_used;
+      serviceSel.appendChild(opt);
+      serviceSel.value = item.service_used;
+    }
+    document.getElementById('fbEditRating').value = String(item.rating || 5);
+    document.getElementById('fbEditApproved').value = String(item.approved ? 1 : 0);
+    document.getElementById('fbEditComment').value = item.comment || '';
+  }
+  modal.classList.add('open');
+}
+
+function closeFeedbackEditorModal() {
+  document.getElementById('feedbackEditorModal').classList.remove('open');
+}
+
+async function saveFeedbackForm(e) {
+  e.preventDefault();
+  const id = document.getElementById('editFeedbackId').value;
+  const payload = {
+    name: document.getElementById('fbEditName').value,
+    email: document.getElementById('fbEditEmail').value,
+    role_type: document.getElementById('fbEditRoleType').value,
+    service_used: document.getElementById('fbEditService').value,
+    rating: Number(document.getElementById('fbEditRating').value),
+    approved: document.getElementById('fbEditApproved').value === '1',
+    comment: document.getElementById('fbEditComment').value
+  };
+  try {
+    if (id) {
+      await adminApi(`/api/admin/feedback/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(payload)
+      });
+      showToast('Feedback updated!');
+    } else {
+      await adminApi('/api/admin/feedback', {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      });
+      showToast('New feedback added!');
+    }
+    closeFeedbackEditorModal();
+    await loadAdminFeedback();
+  } catch (err) {
+    showToast(err.message);
+  }
+}
+
+async function deleteFeedback(id) {
+  if (!confirm('Delete this feedback entry?')) return;
+  try {
+    await adminApi(`/api/admin/feedback/${id}`, { method: 'DELETE' });
+    await loadAdminFeedback();
+    showToast('Feedback deleted.');
+  } catch (err) {
+    showToast(err.message);
+  }
 }
 
 async function toggleFeedbackApproval(id, approved) {
@@ -537,22 +633,117 @@ async function toggleFeedbackApproval(id, approved) {
   showToast('Feedback visibility updated.');
 }
 
-async function addSuccessStory(e) {
+async function loadAdminStories() {
+  const data = await adminApi('/api/admin/success-stories');
+  adminState.stories = data.stories || [];
+  document.getElementById('adminStoriesBody').innerHTML = adminState.stories.length
+    ? adminState.stories.map(s => `
+      <tr>
+        <td>
+          <strong>${esc(s.candidate_name)}</strong>
+          <div><span class="badge">${esc(s.category)}</span></div>
+        </td>
+        <td>
+          <div><strong>${esc(s.role_placed)}</strong> @ ${esc(s.company_placed)}</div>
+          <div style="font-size:0.78rem;color:#059669;">
+            ${[s.package_hike, s.time_to_hire].filter(Boolean).map(esc).join(' • ')}
+          </div>
+        </td>
+        <td style="font-size:0.83rem;color:#475569;">"${esc(s.quote)}"</td>
+        <td>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn btn-secondary btn-sm" onclick="openStoryEditorModal(${s.id})">Edit</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteStory(${s.id})">Delete</button>
+          </div>
+        </td>
+      </tr>
+    `).join('')
+    : '<tr><td colspan="4" style="color:#64748b;">No success stories yet. Click "+ Add Success Story" above.</td></tr>';
+}
+
+function openStoryEditorModal(storyId = null) {
+  const modal = document.getElementById('storyEditorModal');
+  if (!storyId) {
+    document.getElementById('storyModalTitle').textContent = 'Add Success Story';
+    document.getElementById('editStoryId').value = '';
+    document.getElementById('stName').value = '';
+    document.getElementById('stCategory').value = '5G & Telecom';
+    document.getElementById('stRole').value = '';
+    document.getElementById('stCompany').value = '';
+    document.getElementById('stHike').value = '';
+    document.getElementById('stTime').value = '';
+    document.getElementById('stFeatured').value = '1';
+    document.getElementById('stQuote').value = '';
+  } else {
+    const story = adminState.stories.find(s => s.id === storyId);
+    if (!story) return;
+    document.getElementById('storyModalTitle').textContent = `Edit Success Story #${story.id}`;
+    document.getElementById('editStoryId').value = story.id;
+    document.getElementById('stName').value = story.candidate_name || '';
+    const catSel = document.getElementById('stCategory');
+    if ([...catSel.options].some(o => o.value === story.category)) {
+      catSel.value = story.category;
+    } else {
+      const opt = document.createElement('option');
+      opt.value = story.category;
+      opt.textContent = story.category;
+      catSel.appendChild(opt);
+      catSel.value = story.category;
+    }
+    document.getElementById('stRole').value = story.role_placed || '';
+    document.getElementById('stCompany').value = story.company_placed || '';
+    document.getElementById('stHike').value = story.package_hike || '';
+    document.getElementById('stTime').value = story.time_to_hire || '';
+    document.getElementById('stFeatured').value = String(story.featured ? 1 : 0);
+    document.getElementById('stQuote').value = story.quote || '';
+  }
+  modal.classList.add('open');
+}
+
+function closeStoryEditorModal() {
+  document.getElementById('storyEditorModal').classList.remove('open');
+}
+
+async function saveStoryForm(e) {
   e.preventDefault();
+  const id = document.getElementById('editStoryId').value;
+  const payload = {
+    candidate_name: document.getElementById('stName').value,
+    category: document.getElementById('stCategory').value,
+    role_placed: document.getElementById('stRole').value,
+    company_placed: document.getElementById('stCompany').value,
+    package_hike: document.getElementById('stHike').value,
+    time_to_hire: document.getElementById('stTime').value,
+    featured: document.getElementById('stFeatured').value === '1',
+    quote: document.getElementById('stQuote').value
+  };
   try {
-    await adminApi('/api/admin/success-stories', {
-      method: 'POST',
-      body: JSON.stringify({
-        candidate_name: document.getElementById('stName').value,
-        role_placed: document.getElementById('stRole').value,
-        company_placed: document.getElementById('stCompany').value,
-        package_hike: document.getElementById('stHike').value,
-        time_to_hire: document.getElementById('stTime').value,
-        quote: document.getElementById('stQuote').value
-      })
-    });
-    e.target.reset();
-    showToast('Success story published to public site!');
+    if (id) {
+      await adminApi(`/api/admin/success-stories/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(payload)
+      });
+      showToast('Success story updated!');
+    } else {
+      await adminApi('/api/admin/success-stories', {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      });
+      showToast('Success story published!');
+    }
+    closeStoryEditorModal();
+    await loadAdminStories();
+  } catch (err) {
+    showToast(err.message);
+  }
+}
+
+async function deleteStory(id) {
+  if (!confirm('Delete this success story?')) return;
+  try {
+    await adminApi(`/api/admin/success-stories/${id}`, { method: 'DELETE' });
+    await loadAdminStories();
+    showToast('Success story deleted.');
   } catch (err) {
     showToast(err.message);
   }

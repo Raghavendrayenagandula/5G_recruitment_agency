@@ -172,18 +172,6 @@ function seedIfEmpty() {
       'Executive Search, 5G Talent Strategy, RPO',
       12
     );
-
-    insertUser.run(
-      'Ananya Verma',
-      'candidate@5grecruitment.com',
-      hashPassword('Candidate@123'),
-      'candidate',
-      '+91 98201 11223',
-      'Senior 5G RAN & Core Network Engineer',
-      'Hyderabad, India',
-      '5G NR, OpenRAN, Kubernetes, Python, RF Optimization, Cloud Core',
-      6
-    );
   }
 
   const jobCount = db.prepare('SELECT COUNT(*) as cnt FROM jobs').get().cnt;
@@ -303,7 +291,7 @@ function seedIfEmpty() {
       'AetherNet Telecom',
       '+48% Compensation',
       '14 Days',
-      '5G Recruitment Agency redesigned my technical resume with their AI Builder and coached me through three architecture rounds. I received two competing offers in two weeks.',
+      '5G Recruitment Agency shortlisted my profile and coached me through three architecture rounds. I received two competing offers in two weeks.',
       '5G & Telecom',
       1
     );
@@ -340,8 +328,8 @@ function seedIfEmpty() {
       'sneha.iyer@example.com',
       'Candidate',
       5,
-      'AI Resume Builder',
-      'The AI Resume Builder boosted my ATS score from 58% to 92% and helped me highlight quantifiable 5G KPIs. Landed 4 interviews in 10 days!',
+      'Resume Shortlisting',
+      '5G Recruitment Agency shortlisted my resume quickly and scheduled interviews with top hiring managers. Landed 4 interviews in 10 days!',
       1
     );
     insertFb.run(
@@ -370,67 +358,6 @@ function seedIfEmpty() {
       INSERT INTO report_settings (id, admin_email, auto_send_enabled, send_day_of_month)
       VALUES (1, 'admin@5grecruitment.com', 1, 1)
     `).run();
-  }
-
-  // Seed realistic initial visitor logs, contacts, and applications so Admin Dashboard is immediately rich & insightful
-  const visitorCount = db.prepare('SELECT COUNT(*) as cnt FROM visitor_logs').get().cnt;
-  if (visitorCount === 0) {
-    const insertVisitor = db.prepare(`
-      INSERT INTO visitor_logs (visitor_id, ip_address, page_path, section, referrer, user_agent, device_type, browser, user_email, user_name, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `);
-    const sampleVisits = [
-      ['vis-101', '103.21.58.14', '/', 'jobs', 'linkedin.com', 'Mozilla/5.0 Chrome/126', 'Desktop', 'Chrome', 'candidate@5grecruitment.com', 'Ananya Verma', "datetime('now', '-2 days')"],
-      ['vis-102', '49.36.112.88', '/', 'ai-resume', 'google.com', 'Mozilla/5.0 Safari/17', 'Mobile', 'Safari', '', 'Guest Visitor', "datetime('now', '-1 days')"],
-      ['vis-103', '122.176.44.19', '/', 'services', 'Direct', 'Mozilla/5.0 Edge/126', 'Desktop', 'Edge', '', 'Enterprise Lead', "datetime('now', '-18 hours')"],
-      ['vis-104', '157.48.90.201', '/', 'contact', 'linkedin.com', 'Mozilla/5.0 Chrome/126', 'Desktop', 'Chrome', 'hr@velowave.io', 'Rohit Deshmukh', "datetime('now', '-6 hours')"],
-      ['vis-105', '106.51.77.33', '/', 'success-stories', 'x.com', 'Mozilla/5.0 Firefox/128', 'Mobile', 'Firefox', '', 'Guest Visitor', "datetime('now', '-2 hours')"]
-    ];
-    for (const v of sampleVisits) {
-      db.prepare(`
-        INSERT INTO visitor_logs (visitor_id, ip_address, page_path, section, referrer, user_agent, device_type, browser, user_email, user_name, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${v[10]})
-      `).run(v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], v[9]);
-    }
-  }
-
-  const contactCount = db.prepare('SELECT COUNT(*) as cnt FROM contacts').get().cnt;
-  if (contactCount === 0) {
-    db.prepare(`
-      INSERT INTO contacts (name, email, phone, company, inquiry_type, subject, message, status)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(
-      'Rohit Deshmukh',
-      'hr@velowave.io',
-      '+91 99001 44556',
-      'VeloWave Systems',
-      'Hire Talent (RPO)',
-      'Need 5 Senior 5G RAN Engineers for Q1 Rollout',
-      'We are expanding our Hyderabad O-RAN engineering center and would like to engage 5G Recruitment Agency for a dedicated hiring sprint.',
-      'New'
-    );
-  }
-
-  const appCount = db.prepare('SELECT COUNT(*) as cnt FROM applications').get().cnt;
-  if (appCount === 0) {
-    const candidate = db.prepare('SELECT id, name, email, phone FROM users WHERE email = ?').get('candidate@5grecruitment.com');
-    const firstJob = db.prepare('SELECT id FROM jobs ORDER BY id ASC LIMIT 1').get();
-    if (candidate && firstJob) {
-      db.prepare(`
-        INSERT INTO applications (job_id, user_id, candidate_name, candidate_email, phone, linkedin_url, cover_note, resume_summary, status)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `).run(
-        firstJob.id,
-        candidate.id,
-        candidate.name,
-        candidate.email,
-        candidate.phone,
-        'https://linkedin.com/in/ananya-verma-5g',
-        '6 years leading cloud-native 5G NR & Core deployments with Kubernetes and OpenRAN.',
-        'Senior 5G RAN & Core Network Engineer | 5G NR, OpenRAN, Kubernetes, Python',
-        'Shortlisted'
-      );
-    }
   }
 }
 

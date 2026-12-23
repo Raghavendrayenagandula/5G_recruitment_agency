@@ -542,12 +542,76 @@ async function handleApi(req, res, urlObj) {
       return sendJson(res, 200, { feedback });
     }
 
+    if (pathname === '/api/admin/feedback' && method === 'POST') {
+      const body = await parseBody(req);
+      const name = (body.name || '').trim();
+      const comment = (body.comment || '').trim();
+      const rating = Math.min(5, Math.max(1, Number(body.rating) || 5));
+      if (!name || !comment) {
+        return sendJson(res, 400, { error: 'Author name and feedback comment are required.' });
+      }
+      const info = db.prepare(`
+        INSERT INTO feedback (name, email, role_type, rating, service_used, comment, approved)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+      `).run(
+        name,
+        (body.email || '').trim(),
+        body.role_type || 'Candidate',
+        rating,
+        body.service_used || 'Recruitment Consultancy',
+        comment,
+        body.approved !== undefined ? (body.approved ? 1 : 0) : 1
+      );
+      const created = db.prepare('SELECT * FROM feedback WHERE id = ?').get(info.lastInsertRowid);
+      return sendJson(res, 201, { feedback: created });
+    }
+
     const adminFbMatch = pathname.match(/^\/api\/admin\/feedback\/(\d+)$/);
+    if (adminFbMatch && method === 'PUT') {
+      const id = Number(adminFbMatch[1]);
+      const existing = db.prepare('SELECT * FROM feedback WHERE id = ?').get(id);
+      if (!existing) return sendJson(res, 404, { error: 'Feedback not found' });
+      const body = await parseBody(req);
+      const name = (body.name ?? existing.name).trim();
+      const comment = (body.comment ?? existing.comment).trim();
+      if (!name || !comment) {
+        return sendJson(res, 400, { error: 'Author name and feedback comment are required.' });
+      }
+      const rating = Math.min(5, Math.max(1, Number(body.rating ?? existing.rating) || 5));
+      db.prepare(`
+        UPDATE feedback
+        SET name = ?, email = ?, role_type = ?, rating = ?, service_used = ?, comment = ?, approved = ?
+        WHERE id = ?
+      `).run(
+        name,
+        (body.email ?? existing.email).trim(),
+        body.role_type ?? existing.role_type,
+        rating,
+        body.service_used ?? existing.service_used,
+        comment,
+        body.approved !== undefined ? (body.approved ? 1 : 0) : existing.approved,
+        id
+      );
+      const updated = db.prepare('SELECT * FROM feedback WHERE id = ?').get(id);
+      return sendJson(res, 200, { feedback: updated });
+    }
+
     if (adminFbMatch && method === 'PATCH') {
       const id = Number(adminFbMatch[1]);
       const body = await parseBody(req);
       db.prepare('UPDATE feedback SET approved = ? WHERE id = ?').run(body.approved ? 1 : 0, id);
       return sendJson(res, 200, { updated: true });
+    }
+
+    if (adminFbMatch && method === 'DELETE') {
+      const id = Number(adminFbMatch[1]);
+      db.prepare('DELETE FROM feedback WHERE id = ?').run(id);
+      return sendJson(res, 200, { deleted: true });
+    }
+
+    if (pathname === '/api/admin/success-stories' && method === 'GET') {
+      const stories = db.prepare('SELECT * FROM success_stories ORDER BY featured DESC, id DESC').all();
+      return sendJson(res, 200, { stories });
     }
 
     if (pathname === '/api/admin/success-stories' && method === 'POST') {
@@ -557,18 +621,57 @@ async function handleApi(req, res, urlObj) {
       }
       const info = db.prepare(`
         INSERT INTO success_stories (candidate_name, role_placed, company_placed, package_hike, time_to_hire, quote, category, featured)
-        VALUES (?, ?, ?, ?, ?, ?, ?, 1)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
       `).run(
         body.candidate_name.trim(),
         body.role_placed.trim(),
         body.company_placed.trim(),
-        body.package_hike || '',
-        body.time_to_hire || '',
+        (body.package_hike || '').trim(),
+        (body.time_to_hire || '').trim(),
         body.quote.trim(),
-        body.category || '5G & Telecom'
+        (body.category || '5G & Telecom').trim(),
+        body.featured !== undefined ? (body.featured ? 1 : 0) : 1
       );
       const story = db.prepare('SELECT * FROM success_stories WHERE id = ?').get(info.lastInsertRowid);
       return sendJson(res, 201, { story });
+    }
+
+    const adminStoryMatch = pathname.match(/^\/api\/admin\/success-stories\/(\d+)$/);
+    if (adminStoryMatch && method === 'PUT') {
+      const id = Number(adminStoryMatch[1]);
+      const existing = db.prepare('SELECT * FROM success_stories WHERE id = ?').get(id);
+      if (!existing) return sendJson(res, 404, { error: 'Success story not found' });
+      const body = await parseBody(req);
+      const candidateName = (body.candidate_name ?? existing.candidate_name).trim();
+      const rolePlaced = (body.role_placed ?? existing.role_placed).trim();
+      const companyPlaced = (body.company_placed ?? existing.company_placed).trim();
+      const quote = (body.quote ?? existing.quote).trim();
+      if (!candidateName || !rolePlaced || !companyPlaced || !quote) {
+        return sendJson(res, 400, { error: 'Candidate name, role, company, and quote are required.' });
+      }
+      db.prepare(`
+        UPDATE success_stories
+        SET candidate_name = ?, role_placed = ?, company_placed = ?, package_hike = ?, time_to_hire = ?, quote = ?, category = ?, featured = ?
+        WHERE id = ?
+      `).run(
+        candidateName,
+        rolePlaced,
+        companyPlaced,
+        (body.package_hike ?? existing.package_hike).trim(),
+        (body.time_to_hire ?? existing.time_to_hire).trim(),
+        quote,
+        (body.category ?? existing.category).trim(),
+        body.featured !== undefined ? (body.featured ? 1 : 0) : existing.featured,
+        id
+      );
+      const updated = db.prepare('SELECT * FROM success_stories WHERE id = ?').get(id);
+      return sendJson(res, 200, { story: updated });
+    }
+
+    if (adminStoryMatch && method === 'DELETE') {
+      const id = Number(adminStoryMatch[1]);
+      db.prepare('DELETE FROM success_stories WHERE id = ?').run(id);
+      return sendJson(res, 200, { deleted: true });
     }
 
     // Monthly Reports

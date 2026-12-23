@@ -23,7 +23,6 @@
       <nav class="nav-links" id="navLinks">
         <button class="nav-link active" data-section="home" onclick="navigateTo('home')">Home</button>
         <button class="nav-link" data-section="jobs" onclick="navigateTo('jobs')">Jobs</button>
-        <button class="nav-link" data-section="ai-resume" onclick="navigateTo('ai-resume')">AI Resume Builder</button>
         <button class="nav-link" data-section="services" onclick="navigateTo('services')">Services</button>
         <button class="nav-link" data-section="success-stories" onclick="navigateTo('success-stories')">Success Stories</button>
         <button class="nav-link" data-section="feedback" onclick="navigateTo('feedback')">Feedback</button>
@@ -46,12 +45,11 @@
           5G Recruitment Agency is an organization that helps companies find suitable employees and helps job seekers find employment opportunities.</p>
         <div class="hero-cta">
           <button class="btn btn-primary" onclick="navigateTo('jobs')">Browse Open Jobs</button>
-          <button class="btn btn-emerald" onclick="navigateTo('ai-resume')">Launch AI Resume Builder</button>
           <button class="btn btn-outline-light" onclick="navigateTo('contact')">Partner With Us</button>
         </div>
         <div class="hero-stats">
           <div class="stat-item">
-            <strong id="heroJobCount">6+</strong>
+            <strong id="heroJobCount"></strong>
             <span></span>
           </div>
           <div class="stat-item">
@@ -68,7 +66,7 @@
       <div class="hero-card">
         <h3>Find Your Next Role Fast</h3>
         <form class="quick-search-form" onsubmit="handleHeroSearch(event)">
-          <input type="text" id="heroSearchQuery" class="input-dark" placeholder="Role, skill, or company (e.g. 5G Core, Kubernetes, AI)" />
+          <input type="text" id="heroSearchQuery" class="input-dark" placeholder="Role, skill, or company" />
           <select id="heroSearchCategory" class="input-dark">
             <option value="All">All Specializations</option>
             <option value="IT & Software">IT &amp; Software</option>
@@ -124,7 +122,7 @@
         <div>
           <div class="section-eyebrow">Live Opportunities</div>
           <h2 class="section-title">Curated Jobs &amp; Executive Mandates</h2>
-          <p class="section-sub">Explore verified roles across 5G telecom, cloud infrastructure, AI engineering, and embedded systems.</p>
+          <p class="section-sub">Explore verified roles across IT And NON IT Domain.</p>
         </div>
         <button class="btn btn-secondary" onclick="openCandidateModal()">Candidate Portal</button>
       </div>
@@ -144,144 +142,8 @@
     </div>
   </section>
 
-  <!-- AI Resume Builder Section -->
-  <section id="ai-resume" class="section section-alt">
-    <div class="container">
-      <div class="section-header">
-        <div>
-          <div class="section-eyebrow">AI Career Suite</div>
-          <h2 class="section-title">AI Resume Builder &amp; ATS Optimizer</h2>
-          <p class="section-sub">Craft an ATS-ready resume tailored to telecom and tech hiring managers. Analyze keywords, upgrade bullet points, and export to PDF.</p>
-        </div>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;">
-          <select id="resumeTemplateSelect" class="form-control" style="width:auto;" onchange="renderResumePreview()">
-            <option value="modern">Modern Executive</option>
-            <option value="minimal">Minimalist Tech</option>
-          </select>
-          <button class="btn btn-secondary" onclick="window.print()">Print / Save PDF</button>
-          <button class="btn btn-emerald" onclick="saveResumeToProfile()">Save to Profile</button>
-        </div>
-      </div>
-
-      <div class="resume-studio">
-        <!-- Left Editor -->
-        <div class="resume-panel">
-          <div class="form-grid-2">
-            <div class="form-group">
-              <label>Full Name</label>
-              <input id="rsName" class="form-control" value="Ananya Verma" oninput="renderResumePreview()" />
-            </div>
-            <div class="form-group">
-              <label>Target Role</label>
-              <input id="rsRole" class="form-control" value="Lead 5G Core Network Architect" oninput="renderResumePreview()" />
-            </div>
-          </div>
-
-          <div class="form-grid-2">
-            <div class="form-group">
-              <label>Email</label>
-              <input id="rsEmail" class="form-control" value="ananya.verma@example.com" oninput="renderResumePreview()" />
-            </div>
-            <div class="form-group">
-              <label>Phone &amp; Location</label>
-              <input id="rsLocation" class="form-control" value="+91 98201 11223 • Hyderabad, India" oninput="renderResumePreview()" />
-            </div>
-          </div>
-
-          <div class="form-grid-2">
-            <div class="form-group">
-              <label>Years of Experience</label>
-              <input id="rsYears" type="number" min="0" max="40" class="form-control" value="6" oninput="renderResumePreview()" />
-            </div>
-            <div class="form-group">
-              <label>Education</label>
-              <input id="rsEducation" class="form-control" value="B.Tech in Electronics & Communication — NIT Warangal" oninput="renderResumePreview()" />
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label>Key Skills (comma-separated)</label>
-            <input id="rsSkills" class="form-control" value="5G NR, OpenRAN, Kubernetes, Python, RF Optimization" oninput="renderResumePreview()" />
-          </div>
-
-          <div class="form-group">
-            <label>Professional Summary</label>
-            <textarea id="rsSummary" rows="3" class="form-control" oninput="renderResumePreview()">Cloud-native telecom engineer experienced in 5G RAN optimization, Kubernetes deployments, and core network scaling.</textarea>
-          </div>
-
-          <div class="form-group">
-            <label>Work Experience (Role | Company | Period)</label>
-            <input id="rsExpHeader" class="form-control" value="Senior 5G Network Engineer | TeleCore Solutions | 2022 - Present" oninput="renderResumePreview()" style="margin-bottom:8px;" />
-            <textarea id="rsExpBullets" rows="4" class="form-control" oninput="renderResumePreview()">Led 5G NR cluster rollout across 35 metro sites
-Automated RF KPI anomaly detection scripts using Python
-Collaborated with core network architects on Kubernetes UPF scaling</textarea>
-          </div>
-
-          <div class="form-group">
-            <label>Target Job Description (Optional — for AI Keyword Matching)</label>
-            <textarea id="rsJobDesc" rows="2" class="form-control" placeholder="Paste a job description here to check keyword alignment..."></textarea>
-          </div>
-
-          <button class="btn btn-primary" style="width:100%;" onclick="runAiResumeAnalysis()">Analyze &amp; Enhance with AI</button>
-
-          <div id="aiInsightsBox" class="ai-insights-box hidden">
-            <div class="ats-header">
-              <div>
-                <div style="font-size:0.75rem;text-transform:uppercase;letter-spacing:0.08em;color:#67e8f9;font-weight:700;">AI ATS Readiness Report</div>
-                <div style="font-size:0.86rem;color:#cbd5e1;">Keyword Alignment: <strong id="aiMatchRate">0%</strong></div>
-              </div>
-              <div class="ats-score-badge" id="aiScoreVal">0%</div>
-            </div>
-
-            <div style="margin-bottom:12px;">
-              <div style="font-size:0.8rem;color:#94a3b8;margin-bottom:6px;">Recommended Industry Keywords (Click to add):</div>
-              <div id="aiMissingKeywords" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
-            </div>
-
-            <div style="margin-bottom:12px;">
-              <div style="font-size:0.8rem;color:#94a3b8;margin-bottom:4px;">AI Actionable Feedback:</div>
-              <ul id="aiSuggestionsList" style="padding-left:18px;font-size:0.84rem;color:#e2e8f0;"></ul>
-            </div>
-
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button class="btn btn-emerald btn-sm" onclick="applyAiEnhancements()">Apply AI Summary &amp; Upgraded Bullets</button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Right Live Resume Preview -->
-        <div>
-          <div id="resumePreviewSheet" class="resume-sheet template-modern">
-            <div class="rs-header">
-              <div class="rs-name" id="prevName">Ananya Verma</div>
-              <div class="rs-role" id="prevRole">Lead 5G Core Network Architect</div>
-              <div class="rs-contact" id="prevContact">ananya.verma@example.com • +91 98201 11223 • Hyderabad, India</div>
-            </div>
-            <div class="rs-section">
-              <h4>Executive Summary</h4>
-              <p id="prevSummary"></p>
-            </div>
-            <div class="rs-section">
-              <h4>Core Competencies</h4>
-              <div class="skill-tags" id="prevSkills"></div>
-            </div>
-            <div class="rs-section">
-              <h4>Professional Experience</h4>
-              <strong id="prevExpHeader" style="font-size:0.92rem;"></strong>
-              <ul id="prevExpBullets"></ul>
-            </div>
-            <div class="rs-section">
-              <h4>Education</h4>
-              <p id="prevEducation"></p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
   <!-- Services Section -->
-  <section id="services" class="section">
+  <section id="services" class="section section-alt">
     <div class="container">
       <div class="section-header">
         <div>
@@ -296,7 +158,7 @@ Collaborated with core network architects on Kubernetes UPF scaling</textarea>
           <div class="service-icon">01</div>
           <h3>Resume Shortlisting</h3>
           <p style="color:var(--text-secondary);font-size:0.92rem;margin:10px 0 16px;">AI-assisted ATS screening and recruiter-led profile shortlisting to match your skills directly with verified 5G, telecom, and tech mandates.</p>
-          <button class="btn btn-secondary btn-sm" onclick="navigateTo('ai-resume')">Optimize Resume</button>
+          <button class="btn btn-secondary btn-sm" onclick="openCandidateModal()">Submit Profile</button>
         </div>
 
         <div class="card">
@@ -353,7 +215,7 @@ Collaborated with core network architects on Kubernetes UPF scaling</textarea>
 
         <div class="card">
           <h3 style="margin-bottom:6px;">Share Your Experience</h3>
-          <p style="color:var(--text-secondary);font-size:0.88rem;margin-bottom:16px;">Worked with our recruiters or used the AI Resume Builder? Leave your feedback below.</p>
+          <p style="color:var(--text-secondary);font-size:0.88rem;margin-bottom:16px;">Worked with our recruiters or placed through our consultancy? Leave your feedback below.</p>
           <form onsubmit="submitFeedback(event)">
             <div class="form-grid-2">
               <div class="form-group">
@@ -377,7 +239,6 @@ Collaborated with core network architects on Kubernetes UPF scaling</textarea>
                 <label>Service Used</label>
                 <select id="fbService" class="form-control">
                   <option value="Recruitment Consultancy">Recruitment Consultancy</option>
-                  <option value="AI Resume Builder">AI Resume Builder</option>
                   <option value="Executive Search">Executive Search</option>
                   <option value="Career Coaching & Placement">Career Coaching &amp; Placement</option>
                 </select>
@@ -465,13 +326,13 @@ Collaborated with core network architects on Kubernetes UPF scaling</textarea>
 
         <div style="display:grid;gap:18px;">
           <div class="card" style="background:linear-gradient(135deg,#0f172a,#172554);color:#f8fafc;border:none;">
-            <h3 style="margin-bottom:10px;color:#67e8f9;">Consultancy Headquarters</h3>
+            <h3 style="margin-bottom:10px;color:#67e8f9;">Consultancy Office Address  </h3>
             <p style="color:#cbd5e1;font-size:0.92rem;margin-bottom:14px;">
-              Outer Ring Road Tech Corridor, Bellandur, Bengaluru 560103, India
+             Ameerpet,Hyderabad
             </p>
             <div style="display:grid;gap:8px;font-size:0.9rem;color:#e2e8f0;">
-              <div><strong>Email:</strong> admin@5grecruitment.com</div>
-              <div><strong>Phone:</strong> +91 80 4568 5G00 / +91 98765 43210</div>
+              <div><strong>Email:</strong> client5grecruitmentagency@gmail.com</div>
+              <div><strong>Phone:</strong> +91 97049 30134 / +91 8309493416</div>
               <div><strong>Hours:</strong> Mon – Sat, 9:00 AM – 7:00 PM IST</div>
             </div>
           </div>
@@ -494,7 +355,6 @@ Collaborated with core network architects on Kubernetes UPF scaling</textarea>
         <div>
           <h4>Candidates</h4>
           <button class="footer-link" onclick="navigateTo('jobs')">Browse Jobs</button>
-          <button class="footer-link" onclick="navigateTo('ai-resume')">AI Resume Builder</button>
           <button class="footer-link" onclick="openCandidateModal()">Candidate Login</button>
         </div>
         <div>
@@ -520,7 +380,7 @@ Collaborated with core network architects on Kubernetes UPF scaling</textarea>
     <div class="modal">
       <button class="modal-close" onclick="closeModal('candidateAuthModal')">✕</button>
       <h2 style="margin-bottom:6px;">Candidate Portal Access</h2>
-      <p style="color:var(--text-secondary);font-size:0.9rem;margin-bottom:16px;">Sign in to apply with 1-click, track interview status, and save AI resumes.</p>
+      <p style="color:var(--text-secondary);font-size:0.9rem;margin-bottom:16px;">Sign in to apply with 1-click, track interview status, and manage your candidate profile.</p>
 
       <div class="tabs">
         <button id="tabLoginBtn" class="tab-btn active" onclick="switchAuthTab('login')">Candidate Login</button>
@@ -538,7 +398,6 @@ Collaborated with core network architects on Kubernetes UPF scaling</textarea>
         </div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;">
           <button type="submit" class="btn btn-primary" style="flex:1;">Sign In</button>
-          <button type="button" class="btn btn-secondary" onclick="fillDemoCandidate()">Fill Demo Account</button>
         </div>
       </form>
 

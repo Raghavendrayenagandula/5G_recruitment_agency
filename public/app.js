@@ -171,7 +171,6 @@ async function loadCandidateSession() {
       state.user = data.user;
       state.savedJobIds = data.savedJobIds || [];
       state.applications = data.applications || [];
-      hydrateResumeFromCandidate();
     }
   } catch {
     state.token = '';
@@ -180,34 +179,6 @@ async function loadCandidateSession() {
   }
   updateCandidateUI();
   renderJobs();
-}
-
-function hydrateResumeFromCandidate() {
-  if (!state.user) return;
-  if (state.user.resume_json) {
-    try {
-      const r = JSON.parse(state.user.resume_json);
-      if (r.fullName) document.getElementById('rsName').value = r.fullName;
-      if (r.targetRole) document.getElementById('rsRole').value = r.targetRole;
-      if (r.email) document.getElementById('rsEmail').value = r.email;
-      if (r.location) document.getElementById('rsLocation').value = r.location;
-      if (r.yearsExperience) document.getElementById('rsYears').value = r.yearsExperience;
-      if (r.education) document.getElementById('rsEducation').value = r.education;
-      if (r.skills) document.getElementById('rsSkills').value = r.skills;
-      if (r.summary) document.getElementById('rsSummary').value = r.summary;
-      if (r.expHeader) document.getElementById('rsExpHeader').value = r.expHeader;
-      if (r.expBullets) document.getElementById('rsExpBullets').value = r.expBullets;
-      renderResumePreview();
-      return;
-    } catch {}
-  }
-  document.getElementById('rsName').value = state.user.name || '';
-  document.getElementById('rsRole').value = state.user.headline || '';
-  document.getElementById('rsEmail').value = state.user.email || '';
-  document.getElementById('rsLocation').value = `${state.user.phone || ''} • ${state.user.location || ''}`.replace(/^ • | • $/g, '');
-  if (state.user.skills) document.getElementById('rsSkills').value = state.user.skills;
-  if (state.user.experience_years) document.getElementById('rsYears').value = state.user.experience_years;
-  renderResumePreview();
 }
 
 function updateCandidateUI() {
@@ -454,127 +425,12 @@ async function submitJobApplication(e, jobId) {
         phone: document.getElementById('appPhone').value,
         linkedin_url: document.getElementById('appLinkedin').value,
         cover_note: document.getElementById('appCover').value,
-        resume_summary: document.getElementById('rsSummary').value
+        resume_summary: (state.user && state.user.headline) || ''
       })
     });
     closeModal('jobModal');
     if (state.user) await loadCandidateSession();
     showToast('Application submitted! Our consultancy team will review shortly.');
-  } catch (err) {
-    showToast(err.message);
-  }
-}
-
-// --- AI RESUME BUILDER ---
-function renderResumePreview() {
-  const tpl = document.getElementById('resumeTemplateSelect').value;
-  const sheet = document.getElementById('resumePreviewSheet');
-  sheet.className = `resume-sheet template-${tpl}`;
-
-  document.getElementById('prevName').textContent = document.getElementById('rsName').value || 'Your Name';
-  document.getElementById('prevRole').textContent = document.getElementById('rsRole').value || 'Target Role';
-  const email = document.getElementById('rsEmail').value;
-  const loc = document.getElementById('rsLocation').value;
-  document.getElementById('prevContact').textContent = [email, loc].filter(Boolean).join(' • ');
-  document.getElementById('prevSummary').textContent = document.getElementById('rsSummary').value || '';
-
-  const skills = (document.getElementById('rsSkills').value || '').split(',').map(s => s.trim()).filter(Boolean);
-  document.getElementById('prevSkills').innerHTML = skills.map(s => `<span class="skill-tag">${esc(s)}</span>`).join('');
-
-  document.getElementById('prevExpHeader').textContent = document.getElementById('rsExpHeader').value || '';
-  const bullets = (document.getElementById('rsExpBullets').value || '').split('\n').map(b => b.trim()).filter(Boolean);
-  document.getElementById('prevExpBullets').innerHTML = bullets.map(b => `<li>${esc(b)}</li>`).join('');
-  document.getElementById('prevEducation').textContent = document.getElementById('rsEducation').value || '';
-}
-
-async function runAiResumeAnalysis() {
-  try {
-    const payload = {
-      fullName: document.getElementById('rsName').value,
-      targetRole: document.getElementById('rsRole').value,
-      yearsExperience: document.getElementById('rsYears').value,
-      skills: document.getElementById('rsSkills').value,
-      summary: document.getElementById('rsSummary').value,
-      experiences: [{
-        header: document.getElementById('rsExpHeader').value,
-        bullets: document.getElementById('rsExpBullets').value
-      }],
-      education: [{ degree: document.getElementById('rsEducation').value }],
-      jobDescription: document.getElementById('rsJobDesc').value
-    };
-    const result = await api('/api/ai-resume/analyze', {
-      method: 'POST',
-      body: JSON.stringify(payload)
-    });
-    state.aiAnalysis = result;
-    document.getElementById('aiInsightsBox').classList.remove('hidden');
-    document.getElementById('aiScoreVal').textContent = `${result.atsScore}%`;
-    document.getElementById('aiMatchRate').textContent = `${result.keywordMatchRate}%`;
-
-    const kwEl = document.getElementById('aiMissingKeywords');
-    kwEl.innerHTML = result.missingKeywords.length
-      ? result.missingKeywords.map(k => `<span class="keyword-chip" onclick="addSkillFromAi('${esc(k)}')">+ ${esc(k)}</span>`).join('')
-      : '<span style="color:#34d399;font-size:0.84rem;">All key domain terms present!</span>';
-
-    document.getElementById('aiSuggestionsList').innerHTML = result.suggestions
-      .map(s => `<li>${esc(s)}</li>`).join('');
-
-    showToast(`AI ATS Analysis complete: Score ${result.atsScore}%`);
-  } catch (err) {
-    showToast(err.message);
-  }
-}
-
-function addSkillFromAi(keyword) {
-  const input = document.getElementById('rsSkills');
-  const existing = input.value.split(',').map(s => s.trim()).filter(Boolean);
-  if (!existing.some(s => s.toLowerCase() === keyword.toLowerCase())) {
-    existing.push(keyword);
-    input.value = existing.join(', ');
-    renderResumePreview();
-    runAiResumeAnalysis();
-  }
-}
-
-function applyAiEnhancements() {
-  if (!state.aiAnalysis) return;
-  document.getElementById('rsSummary').value = state.aiAnalysis.enhancedSummary;
-  if (state.aiAnalysis.enhancedExperiences[0]) {
-    document.getElementById('rsExpBullets').value = state.aiAnalysis.enhancedExperiences[0].bullets.join('\n');
-  }
-  renderResumePreview();
-  showToast('Applied AI summary and enhanced experience bullets!');
-}
-
-async function saveResumeToProfile() {
-  if (!state.user) {
-    openCandidateModal();
-    showToast('Sign in as a candidate to save your AI resume to your profile.');
-    return;
-  }
-  const resumeObj = {
-    fullName: document.getElementById('rsName').value,
-    targetRole: document.getElementById('rsRole').value,
-    email: document.getElementById('rsEmail').value,
-    location: document.getElementById('rsLocation').value,
-    yearsExperience: document.getElementById('rsYears').value,
-    education: document.getElementById('rsEducation').value,
-    skills: document.getElementById('rsSkills').value,
-    summary: document.getElementById('rsSummary').value,
-    expHeader: document.getElementById('rsExpHeader').value,
-    expBullets: document.getElementById('rsExpBullets').value
-  };
-  try {
-    await api('/api/candidate/profile', {
-      method: 'PUT',
-      body: JSON.stringify({
-        headline: resumeObj.targetRole,
-        skills: resumeObj.skills,
-        experience_years: resumeObj.yearsExperience,
-        resume_json: JSON.stringify(resumeObj)
-      })
-    });
-    showToast('AI Resume saved to your Candidate Profile!');
   } catch (err) {
     showToast(err.message);
   }
@@ -683,7 +539,6 @@ async function submitContact(e) {
 
 // --- INIT ---
 window.addEventListener('DOMContentLoaded', async () => {
-  renderResumePreview();
   await Promise.all([loadJobs(), loadSuccessStories(), loadFeedback(), loadCandidateSession()]);
   trackVisit('home');
 });
