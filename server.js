@@ -379,12 +379,122 @@ async function handleApi(req, res, urlObj) {
     return sendJson(res, 200, { tracked: true });
   }
 
+  // --- ADMIN FIRST-TIME MANUAL SETUP ---
+  if (pathname === '/api/admin/setup-status' && method === 'GET') {
+    const existingAdmin = db.prepare("SELECT id FROM users WHERE role = 'admin' LIMIT 1").get();
+    return sendJson(res, 200, { hasAdmin: Boolean(existingAdmin) });
+  }
+
+  if (pathname === '/api/admin/setup' && method === 'POST') {
+    const existingAdmin = db.prepare("SELECT id FROM users WHERE role = 'admin' LIMIT 1").get();
+    if (existingAdmin) {
+      return sendJson(res, 403, { error: 'An administrator account already exists. Please sign in.' });
+    }
+    const body = await parseBody(req);
+    const name = (body.name || '').trim();
+    const email = (body.email || '').trim().toLowerCase();
+    const password = body.password || '';
+    if (!name || !email || password.length < 6) {
+      return sendJson(res, 400, { error: 'Name, valid email, and password (min 6 chars) are required.' });
+    }
+    const existingEmail = db.prepare('SELECT id FROM users WHERE email = ?').get(email);
+    if (existingEmail) {
+      return sendJson(res, 409, { error: 'This email is already registered.' });
+    }
+    const info = db.prepare(`
+      INSERT INTO users (name, email, password_hash, role, phone, headline, location)
+      VALUES (?, ?, ?, 'admin', ?, 'Administrator - 5G Recruitment Agency', ?)
+    `).run(name, email, hashPassword(password), (body.phone || '').trim(), (body.location || '').trim());
+
+    db.prepare(`
+      UPDATE report_settings SET admin_email = ?, updated_at = datetime('now')
+      WHERE id = 1 AND admin_email = 'admin@5grecruitment.com'
+    `).run(email);
+
+    const adminUser = db.prepare(`
+      SELECT id, name, email, role, phone, headline, location, created_at
+      FROM users WHERE id = ?
+    `).get(info.lastInsertRowid);
+    const token = createToken({ id: adminUser.id, email: adminUser.email, role: adminUser.role });
+    return sendJson(res, 201, { token, user: adminUser });
+  }
+
   // ==========================================================
   // ADMIN-ONLY ENDPOINTS (Separate Admin Portal)
   // ==========================================================
   if (pathname.startsWith('/api/admin/')) {
     if (!user || user.role !== 'admin') {
       return sendJson(res, 403, { error: 'Admin access required. Please sign in with an administrator account.' });
+    }
+
+    if (pathname === '/api/admin/admins' && method === 'GET') {
+      const admins = db.prepare(`
+        SELECT id, name, email, phone, location, created_at
+        FROM users WHERE role = 'admin' ORDER BY id ASC
+      `).all();
+      return sendJson(res, 200, { admins });
+    }
+
+    if (pathname === '/api/admin/admins' && method === 'POST') {
+      const body = await parseBody(req);
+      const name = (body.name || '').trim();
+      const email = (body.email || '').trim().toLowerCase();
+      const password = body.password || '';
+      if (!name || !email || password.length < 6) {
+        return sendJson(res, 400, { error: 'Name, valid email, and password (min 6 chars) are required.' });
+      }
+      const dup = db.prepare('SELECT id FROM users WHERE email = ?').get(email);
+      if (dup) {
+        return sendJson(res, 409, { error: 'An account with this email already exists.' });
+      }
+      const info = db.prepare(`
+        INSERT INTO users (name, email, password_hash, role, phone, headline, location)
+        VALUES (?, ?, ?, 'admin', ?, 'Administrator - 5G Recruitment Agency', ?)
+      `).run(name, email, hashPassword(password), (body.phone || '').trim(), (body.location || '').trim());
+      const created = db.prepare('SELECT id, name, email, role, created_at FROM users WHERE id = ?').get(info.lastInsertRowid);
+      return sendJson(res, 201, { admin: created });
+    }
+
+    const adminUserMatch = pathname.match(/^\/api\/admin\/admins\/(\d+)$/);
+    if (adminUserMatch && method === 'PUT') {
+      const targetId = Number(adminUserMatch[1]);
+      const existing = db.prepare("SELECT * FROM users WHERE id = ? AND role = 'admin'").get(targetId);
+      if (!existing) return sendJson(res, 404, { error: 'Administrator account not found.' });
+      const body = await parseBody(req);
+      const name = (body.name ?? existing.name).trim();
+      const email = (body.email ?? existing.email).trim().toLowerCase();
+      if (!name || !email) {
+        return sendJson(res, 400, { error: 'Name and valid email are required.' });
+      }
+      const emailOwner = db.prepare('SELECT id FROM users WHERE email = ? AND id != ?').get(email, targetId);
+      if (emailOwner) {
+        return sendJson(res, 409, { error: 'Another account already uses this email.' });
+      }
+      let nextHash = existing.password_hash;
+      if (body.password && String(body.password).length > 0) {
+        if (String(body.password).length < 6) {
+          return sendJson(res, 400, { error: 'New password must be at least 6 characters.' });
+        }
+        nextHash = hashPassword(String(body.password));
+      }
+      db.prepare(`
+        UPDATE users SET name = ?, email = ?, password_hash = ? WHERE id = ? AND role = 'admin'
+      `).run(name, email, nextHash, targetId);
+      const updated = db.prepare('SELECT id, name, email, role, created_at FROM users WHERE id = ?').get(targetId);
+      return sendJson(res, 200, { admin: updated });
+    }
+
+    if (adminUserMatch && method === 'DELETE') {
+      const targetId = Number(adminUserMatch[1]);
+      if (targetId === user.id) {
+        return sendJson(res, 400, { error: 'You cannot delete the currently signed-in admin account.' });
+      }
+      const adminCount = db.prepare("SELECT COUNT(*) as cnt FROM users WHERE role = 'admin'").get().cnt;
+      if (adminCount <= 1) {
+        return sendJson(res, 400, { error: 'Cannot delete the last remaining administrator account.' });
+      }
+      db.prepare("DELETE FROM users WHERE id = ? AND role = 'admin'").run(targetId);
+      return sendJson(res, 200, { deleted: true });
     }
 
     if (pathname === '/api/admin/overview' && method === 'GET') {

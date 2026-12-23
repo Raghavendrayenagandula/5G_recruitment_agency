@@ -45,16 +45,23 @@ Once deployed to a Node.js host (for example Render using the included [`render.
 
 ---
 
-## Demo Accounts (Seeded Automatically)
+## Manual Admin Account Setup
 
-On first startup, `db.js` automatically creates `data/recruitment.db` and seeds sample jobs, success stories, feedback, visitor logs, and demo accounts:
+No hardcoded demo admin or candidate credentials are seeded.
 
-| Role | Email | Password | Portal Link |
-| --- | --- | --- | --- |
-| **Admin** | `admin@5grecruitment.com` | `Admin@5G2026` | `/admin` |
-| **Candidate** | `candidate@5grecruitment.com` | `Candidate@123` | `/` |
+### Option 1: Create Admin in the Browser (`/admin`)
+1. Start the server (`npm start`) and open `/admin`.
+2. When no admin account exists yet, `/admin` automatically displays **Create Administrator Account**.
+3. Enter your Name, Email, and Password to create your admin account (once created, public admin setup is locked).
 
-> **Security Tip:** Before sharing a production deployment, update the default admin password and set a strong `AUTH_SECRET` environment variable.
+### Option 2: Create Admin via CLI
+```bash
+npm run create-admin
+# or pass arguments directly:
+node create-admin.js "Your Name" "you@company.com" "StrongPassword"
+```
+
+> **Security Tip:** Set a strong `AUTH_SECRET` environment variable in production.
 
 ---
 

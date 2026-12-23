@@ -18,23 +18,44 @@
         </div>
       </div>
 
-      <h2 style="margin-bottom:6px;">Admin Sign In</h2>
-      <p style="font-size:0.88rem;color:#64748b;margin-bottom:18px;">
+      <h2 id="adminGateHeading" style="margin-bottom:6px;">Admin Sign In</h2>
+      <p id="adminGateSub" style="font-size:0.88rem;color:#64748b;margin-bottom:18px;">
         Manage job listings (add/edit), inspect who reached your website, track candidate pipelines, and dispatch monthly reports.
       </p>
 
-      <form onsubmit="handleAdminLogin(event)">
+      <form id="adminLoginForm" onsubmit="handleAdminLogin(event)">
         <div class="form-group">
           <label>Admin Email</label>
-          <input id="adminEmailInput" type="email" class="form-control" required placeholder="admin@5grecruitment.com" />
+          <input id="adminEmailInput" type="email" class="form-control" required placeholder="Enter your admin email" />
         </div>
         <div class="form-group">
           <label>Password</label>
           <input id="adminPassInput" type="password" class="form-control" required placeholder="••••••••" />
         </div>
-        <div style="display:flex;gap:10px;margin-top:16px;">
-          <button type="submit" class="btn btn-primary" style="flex:1;">Sign In to Admin Portal</button>
-          <button type="button" class="btn btn-secondary" onclick="fillDemoAdmin()">Demo Admin</button>
+        <div style="margin-top:16px;">
+          <button type="submit" class="btn btn-primary" style="width:100%;">Sign In to Admin Portal</button>
+        </div>
+      </form>
+
+      <form id="adminSetupForm" class="hidden" onsubmit="handleAdminSetup(event)">
+        <div class="form-group">
+          <label>Full Name *</label>
+          <input id="setupAdminName" class="form-control" required placeholder="Your Name" />
+        </div>
+        <div class="form-group">
+          <label>Admin Email *</label>
+          <input id="setupAdminEmail" type="email" class="form-control" required placeholder="you@company.com" />
+        </div>
+        <div class="form-group">
+          <label>Password (min 6 chars) *</label>
+          <input id="setupAdminPass" type="password" minlength="6" class="form-control" required placeholder="Create strong password" />
+        </div>
+        <div class="form-group">
+          <label>Confirm Password *</label>
+          <input id="setupAdminPassConfirm" type="password" minlength="6" class="form-control" required placeholder="Re-enter password" />
+        </div>
+        <div style="margin-top:16px;">
+          <button type="submit" class="btn btn-emerald" style="width:100%;">Create Admin Account &amp; Enter Portal</button>
         </div>
       </form>
 
@@ -64,6 +85,7 @@
           <button class="side-btn" data-tab="applications" onclick="switchTab('applications')">Candidate Applications</button>
           <button class="side-btn" data-tab="reports" onclick="switchTab('reports')">Monthly Reports to Admin</button>
           <button class="side-btn" data-tab="community" onclick="switchTab('community')">Feedback &amp; Stories</button>
+          <button class="side-btn" data-tab="admins" onclick="switchTab('admins')">Admin Credentials</button>
         </nav>
       </div>
 
@@ -81,6 +103,7 @@
         </div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;">
           <button class="btn btn-secondary btn-sm" onclick="refreshAllAdminData()">Refresh Data</button>
+          <button class="btn btn-secondary btn-sm" onclick="openAdminEditorModal()">+ Create Admin Credentials</button>
           <button class="btn btn-primary btn-sm" onclick="openJobEditorModal()">+ Add New Job</button>
           <button class="btn btn-emerald btn-sm" onclick="switchTab('reports')">Send Monthly Report</button>
         </div>
@@ -390,6 +413,60 @@
           </div>
         </div>
       </div>
+
+      <!-- TAB 7: ADMIN CREDENTIALS -->
+      <div id="tab-admins" class="tab-view hidden">
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h3>Create Admin Credentials</h3>
+                <p style="font-size:0.84rem;color:#64748b;">Manually create a new administrator login email and password.</p>
+              </div>
+            </div>
+            <form onsubmit="createAdminFromTab(event)">
+              <div class="form-group">
+                <label>Full Name *</label>
+                <input id="tabAdminName" class="form-control" required placeholder="Administrator Name" />
+              </div>
+              <div class="form-group">
+                <label>Admin Email *</label>
+                <input id="tabAdminEmail" type="email" class="form-control" required placeholder="admin@company.com" />
+              </div>
+              <div class="form-group">
+                <label>Password (min 6 chars) *</label>
+                <input id="tabAdminPass" type="password" minlength="6" class="form-control" required placeholder="Create strong password" />
+              </div>
+              <div class="form-group">
+                <label>Confirm Password *</label>
+                <input id="tabAdminPassConfirm" type="password" minlength="6" class="form-control" required placeholder="Re-enter password" />
+              </div>
+              <button type="submit" class="btn btn-primary" style="width:100%;">Create Admin Credentials</button>
+            </form>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h3>Existing Administrator Accounts</h3>
+                <p style="font-size:0.84rem;color:#64748b;">Update admin email/password credentials or remove access.</p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Administrator</th>
+                    <th>Created</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="adminsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
     </main>
   </div>
 
@@ -613,6 +690,32 @@
         <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px;">
           <button type="button" class="btn btn-secondary" onclick="closeStoryEditorModal()">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Success Story</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Create / Edit Admin Credentials Modal -->
+  <div id="adminEditorModal" class="modal-backdrop">
+    <div class="modal" style="max-width:460px;">
+      <h2 id="adminEditorTitle" style="margin-bottom:14px;">Create Admin Credentials</h2>
+      <form onsubmit="saveAdminCredentialsForm(event)">
+        <input type="hidden" id="editAdminId" />
+        <div class="form-group">
+          <label>Full Name *</label>
+          <input id="newAdminName" class="form-control" required />
+        </div>
+        <div class="form-group">
+          <label>Admin Email *</label>
+          <input id="newAdminEmail" type="email" class="form-control" required />
+        </div>
+        <div class="form-group">
+          <label id="newAdminPassLabel">Password (min 6 chars) *</label>
+          <input id="newAdminPass" type="password" minlength="6" class="form-control" />
+        </div>
+        <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px;">
+          <button type="button" class="btn btn-secondary" onclick="closeAdminEditorModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Credentials</button>
         </div>
       </form>
     </div>

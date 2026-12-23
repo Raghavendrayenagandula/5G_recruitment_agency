@@ -154,26 +154,6 @@ db.exec(`
 `);
 
 function seedIfEmpty() {
-  const adminExists = db.prepare('SELECT id FROM users WHERE role = ? LIMIT 1').get('admin');
-  if (!adminExists) {
-    const insertUser = db.prepare(`
-      INSERT INTO users (name, email, password_hash, role, phone, headline, location, skills, experience_years)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `);
-
-    insertUser.run(
-      'Raghav Sharma (Admin)',
-      'admin@5grecruitment.com',
-      hashPassword('Admin@5G2026'),
-      'admin',
-      '+91 98765 43210',
-      'Managing Director - 5G Recruitment Agency',
-      'Bengaluru, India',
-      'Executive Search, 5G Talent Strategy, RPO',
-      12
-    );
-  }
-
   const jobCount = db.prepare('SELECT COUNT(*) as cnt FROM jobs').get().cnt;
   if (jobCount === 0) {
     const insertJob = db.prepare(`

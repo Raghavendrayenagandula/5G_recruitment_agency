@@ -4,6 +4,7 @@ const adminState = {
   jobs: [],
   feedback: [],
   stories: [],
+  admins: [],
   activeTab: 'overview'
 };
 
@@ -36,9 +37,169 @@ async function adminApi(url, options = {}) {
   return data;
 }
 
-function fillDemoAdmin() {
-  document.getElementById('adminEmailInput').value = 'admin@5grecruitment.com';
-  document.getElementById('adminPassInput').value = 'Admin@5G2026';
+async function checkAdminSetupStatus() {
+  try {
+    const status = await adminApi('/api/admin/setup-status');
+    const loginForm = document.getElementById('adminLoginForm');
+    const setupForm = document.getElementById('adminSetupForm');
+    const heading = document.getElementById('adminGateHeading');
+    const sub = document.getElementById('adminGateSub');
+    if (!status.hasAdmin) {
+      heading.textContent = 'Create Administrator Account';
+      sub.textContent = 'No admin account exists yet. Create your manual administrator credentials to unlock the Admin Portal.';
+      loginForm.classList.add('hidden');
+      setupForm.classList.remove('hidden');
+    } else {
+      heading.textContent = 'Admin Sign In';
+      sub.textContent = 'Manage job listings (add/edit), inspect who reached your website, track candidate pipelines, and dispatch monthly reports.';
+      loginForm.classList.remove('hidden');
+      setupForm.classList.add('hidden');
+    }
+  } catch {}
+}
+
+async function handleAdminSetup(e) {
+  e.preventDefault();
+  const pass = document.getElementById('setupAdminPass').value;
+  const confirm = document.getElementById('setupAdminPassConfirm').value;
+  if (pass !== confirm) {
+    showToast('Passwords do not match.');
+    return;
+  }
+  try {
+    const data = await adminApi('/api/admin/setup', {
+      method: 'POST',
+      body: JSON.stringify({
+        name: document.getElementById('setupAdminName').value,
+        email: document.getElementById('setupAdminEmail').value,
+        password: pass
+      })
+    });
+    adminState.token = data.token;
+    localStorage.setItem('admin_token', data.token);
+    await verifyAndBootAdmin();
+    showToast('Administrator account created!');
+  } catch (err) {
+    showToast(err.message);
+  }
+}
+
+function openAdminEditorModal(adminId = null) {
+  const modal = document.getElementById('adminEditorModal');
+  const passInput = document.getElementById('newAdminPass');
+  const passLabel = document.getElementById('newAdminPassLabel');
+  if (!adminId) {
+    document.getElementById('adminEditorTitle').textContent = 'Create Admin Credentials';
+    document.getElementById('editAdminId').value = '';
+    document.getElementById('newAdminName').value = '';
+    document.getElementById('newAdminEmail').value = '';
+    passInput.value = '';
+    passInput.required = true;
+    passLabel.textContent = 'Password (min 6 chars) *';
+  } else {
+    const item = adminState.admins.find(a => a.id === adminId);
+    if (!item) return;
+    document.getElementById('adminEditorTitle').textContent = `Edit Admin #${item.id}`;
+    document.getElementById('editAdminId').value = item.id;
+    document.getElementById('newAdminName').value = item.name || '';
+    document.getElementById('newAdminEmail').value = item.email || '';
+    passInput.value = '';
+    passInput.required = false;
+    passLabel.textContent = 'New Password (leave blank to keep current)';
+  }
+  modal.classList.add('open');
+}
+
+function closeAdminEditorModal() {
+  document.getElementById('adminEditorModal').classList.remove('open');
+}
+
+async function saveAdminCredentialsForm(e) {
+  e.preventDefault();
+  const id = document.getElementById('editAdminId').value;
+  const password = document.getElementById('newAdminPass').value;
+  const payload = {
+    name: document.getElementById('newAdminName').value,
+    email: document.getElementById('newAdminEmail').value,
+    ...(password ? { password } : {})
+  };
+  try {
+    if (id) {
+      await adminApi(`/api/admin/admins/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(payload)
+      });
+      showToast('Admin credentials updated!');
+    } else {
+      await adminApi('/api/admin/admins', {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      });
+      showToast('Admin credentials created!');
+    }
+    closeAdminEditorModal();
+    await loadAdmins();
+  } catch (err) {
+    showToast(err.message);
+  }
+}
+
+async function createAdminFromTab(e) {
+  e.preventDefault();
+  const pass = document.getElementById('tabAdminPass').value;
+  const confirm = document.getElementById('tabAdminPassConfirm').value;
+  if (pass !== confirm) {
+    showToast('Passwords do not match.');
+    return;
+  }
+  try {
+    await adminApi('/api/admin/admins', {
+      method: 'POST',
+      body: JSON.stringify({
+        name: document.getElementById('tabAdminName').value,
+        email: document.getElementById('tabAdminEmail').value,
+        password: pass
+      })
+    });
+    e.target.reset();
+    await loadAdmins();
+    showToast('New admin credentials created!');
+  } catch (err) {
+    showToast(err.message);
+  }
+}
+
+async function loadAdmins() {
+  const data = await adminApi('/api/admin/admins');
+  adminState.admins = data.admins || [];
+  document.getElementById('adminsTableBody').innerHTML = adminState.admins.map(a => `
+    <tr>
+      <td>
+        <strong>${esc(a.name)}</strong> ${adminState.user && adminState.user.id === a.id ? '<span class="badge badge-emerald">You</span>' : ''}
+        <div style="font-size:0.78rem;color:#64748b;">${esc(a.email)}</div>
+      </td>
+      <td style="font-size:0.78rem;color:#64748b;">${esc(a.created_at)}</td>
+      <td>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn btn-secondary btn-sm" onclick="openAdminEditorModal(${a.id})">Edit / Password</button>
+          ${adminState.user && adminState.user.id !== a.id
+            ? `<button class="btn btn-danger btn-sm" onclick="deleteAdminAccount(${a.id})">Delete</button>`
+            : ''}
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+async function deleteAdminAccount(id) {
+  if (!confirm('Remove this administrator account?')) return;
+  try {
+    await adminApi(`/api/admin/admins/${id}`, { method: 'DELETE' });
+    await loadAdmins();
+    showToast('Administrator account removed.');
+  } catch (err) {
+    showToast(err.message);
+  }
 }
 
 async function handleAdminLogin(e) {
@@ -68,6 +229,7 @@ async function verifyAndBootAdmin() {
   if (!adminState.token) {
     document.getElementById('adminLoginScreen').classList.remove('hidden');
     document.getElementById('adminApp').classList.add('hidden');
+    await checkAdminSetupStatus();
     return;
   }
   try {
@@ -88,6 +250,7 @@ async function verifyAndBootAdmin() {
     localStorage.removeItem('admin_token');
     document.getElementById('adminLoginScreen').classList.remove('hidden');
     document.getElementById('adminApp').classList.add('hidden');
+    await checkAdminSetupStatus();
   }
 }
 
@@ -104,7 +267,8 @@ const TAB_TITLES = {
   jobs: 'Add & Edit Jobs',
   applications: 'Candidate Applications Pipeline',
   reports: 'Monthly Reports to Admin',
-  community: 'Feedback & Success Stories'
+  community: 'Feedback & Success Stories',
+  admins: 'Admin Credentials'
 };
 
 function switchTab(tab) {
@@ -122,7 +286,8 @@ async function refreshAllAdminData() {
     loadAdminApplications(),
     loadMonthlyReports(),
     loadAdminFeedback(),
-    loadAdminStories()
+    loadAdminStories(),
+    loadAdmins()
   ]);
 }
 
